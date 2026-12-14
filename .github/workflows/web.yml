@@ -37,10 +37,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          bash scripts/ci/configurar_ambiente.sh
-          if [ "$TEM_PRODUCAO" != "1" ]; then
+          # (TEM_PRODUCAO, escrita em GITHUB_ENV, só existe a partir do passo seguinte.)
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
             echo "::error::Faltam os segredos SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (PUBLICACAO.md, secção 4)."; exit 1
           fi
+          bash scripts/ci/configurar_ambiente.sh
       - run: flutter pub get
       - name: Build
         run: |
