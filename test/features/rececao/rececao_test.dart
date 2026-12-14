@@ -51,6 +51,27 @@ void main() {
     });
   });
 
+  test('paraJson envia o artigo da fatura quando a linha veio de uma fatura', () {
+    final l = LinhaRececao(
+      produto: arroz,
+      embalagem: pacote,
+      quantidade: d('10'),
+      artigoCodigo: 'A-12',
+      artigoDescricao: 'ARROZ CAROL 1KG CX10',
+      artigoUnidade: 'CX',
+      quantidadeFatura: d('1'),
+    );
+    expect(l.paraJson(), {
+      'produto_id': 'p1',
+      'embalagem_id': 'e1',
+      'quantidade': '10',
+      'artigo_codigo': 'A-12',
+      'artigo_descricao': 'ARROZ CAROL 1KG CX10',
+      'artigo_unidade': 'CX',
+      'quantidade_fatura': '1',
+    });
+  });
+
   test('paraJson omite o que ficou vazio', () {
     final l = LinhaRececao(produto: arroz, quantidade: d('2'), loteCodigo: '  ');
     expect(l.paraJson(), {'produto_id': 'p1', 'embalagem_id': null, 'quantidade': '2'});

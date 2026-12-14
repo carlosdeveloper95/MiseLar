@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/supabase/supabase_providers.dart';
 import '../../../core/utils/datas.dart';
+import '../domain/fatura.dart';
 import '../domain/rececao.dart';
 
 class RepositorioRececao {
@@ -17,6 +18,7 @@ class RepositorioRececao {
     required OrigemRececao origem,
     String? fornecedor,
     required List<LinhaRececao> linhas,
+    FaturaLida? fatura,
   }) async {
     final id = await _cliente.rpc<dynamic>('registar_rececao', params: {
       'p_armazem_id': armazemId,
@@ -24,6 +26,7 @@ class RepositorioRececao {
       'p_origem': origem.codigo,
       'p_fornecedor': (fornecedor == null || fornecedor.trim().isEmpty) ? null : fornecedor.trim(),
       'p_linhas': linhas.map((l) => l.paraJson()).toList(),
+      'p_fatura': fatura?.paraRegisto(),
     });
     return id as String;
   }

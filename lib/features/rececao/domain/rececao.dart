@@ -28,6 +28,10 @@ class LinhaRececao {
     this.loteCodigo,
     this.validade,
     this.precoEmbalagem,
+    this.artigoCodigo,
+    this.artigoDescricao,
+    this.artigoUnidade,
+    this.quantidadeFatura,
   });
 
   final Produto produto;
@@ -40,6 +44,12 @@ class LinhaRececao {
   final String? loteCodigo;
   final DateTime? validade;
   final Decimal? precoEmbalagem;
+
+  /// Artigo tal como vem na fatura lida (para a app aprender a associação).
+  final String? artigoCodigo;
+  final String? artigoDescricao;
+  final String? artigoUnidade;
+  final Decimal? quantidadeFatura;
 
   Decimal get fator => embalagem?.fator ?? Decimal.one;
 
@@ -62,6 +72,10 @@ class LinhaRececao {
         if (loteCodigo != null && loteCodigo!.trim().isNotEmpty) 'lote_codigo': loteCodigo!.trim(),
         if (validade != null) 'validade': dataIso(validade!),
         if (precoEmbalagem != null) 'preco_embalagem': precoEmbalagem.toString(),
+        if (artigoCodigo != null) 'artigo_codigo': artigoCodigo,
+        if (artigoDescricao != null) 'artigo_descricao': artigoDescricao,
+        if (artigoUnidade != null) 'artigo_unidade': artigoUnidade,
+        if (quantidadeFatura != null) 'quantidade_fatura': quantidadeFatura.toString(),
       };
 }
 
