@@ -10,9 +10,13 @@ import '../domain/alerta.dart';
 import 'alertas_providers.dart';
 
 /// Alertas do ecrã inicial, agrupados por tipo. Cada alerta leva à ação que o
-/// resolve: fora de validade → abater; em falta → contar; os outros → stock.
+/// resolve: fora de validade → abater; em falta → contar; abaixo do mínimo →
+/// receção (só a administração recebe; a cozinha vai ao stock); a caducar → stock.
 class CartaoAlertas extends ConsumerWidget {
-  const CartaoAlertas({super.key, this.hoje});
+  const CartaoAlertas({super.key, this.podeReceber = false, this.hoje});
+
+  /// Perfil administração: o "abaixo do mínimo" leva à receção.
+  final bool podeReceber;
 
   /// Só para testes.
   final DateTime? hoje;
@@ -41,6 +45,7 @@ class CartaoAlertas extends ConsumerWidget {
                   child: _GrupoAlertas(
                     tipo: tipo,
                     alertas: lista.where((a) => a.tipo == tipo).toList(),
+                    podeReceber: podeReceber,
                     hoje: hoje ?? DateTime.now(),
                   ),
                 ),
@@ -67,18 +72,25 @@ class CartaoAlertas extends ConsumerWidget {
   }
 }
 
-({IconData icone, Color cor, Color fundo, String? acao}) _estilo(TipoAlerta t) => switch (t) {
+({IconData icone, Color cor, Color fundo, String? acao}) _estilo(TipoAlerta t, {required bool podeReceber}) =>
+    switch (t) {
       TipoAlerta.stockNegativo => (icone: Icons.remove_circle_outline_rounded, cor: Cores.tomate, fundo: Cores.tomateClaro, acao: 'Contar'),
       TipoAlerta.foraValidade => (icone: Icons.event_busy_rounded, cor: Cores.tomate, fundo: Cores.tomateClaro, acao: 'Abater'),
       TipoAlerta.aCaducar => (icone: Icons.schedule_rounded, cor: Cores.gema, fundo: Cores.gemaClaro, acao: null),
-      TipoAlerta.abaixoMinimo => (icone: Icons.trending_down_rounded, cor: Cores.cobalto, fundo: Cores.cobaltoClaro, acao: null),
+      TipoAlerta.abaixoMinimo => (
+          icone: Icons.trending_down_rounded,
+          cor: Cores.cobalto,
+          fundo: Cores.cobaltoClaro,
+          acao: podeReceber ? 'Receber' : null,
+        ),
     };
 
 class _GrupoAlertas extends StatefulWidget {
-  const _GrupoAlertas({required this.tipo, required this.alertas, required this.hoje});
+  const _GrupoAlertas({required this.tipo, required this.alertas, required this.podeReceber, required this.hoje});
 
   final TipoAlerta tipo;
   final List<Alerta> alertas;
+  final bool podeReceber;
   final DateTime hoje;
 
   @override
@@ -92,6 +104,7 @@ class _GrupoAlertasState extends State<_GrupoAlertas> {
     final rota = switch (a.tipo) {
       TipoAlerta.stockNegativo => Rotas.contagemDe(a.armazemId!),
       TipoAlerta.foraValidade => Rotas.abateDe(armazemId: a.armazemId!, loteId: a.loteId!),
+      TipoAlerta.abaixoMinimo when widget.podeReceber => Rotas.rececao,
       _ => Rotas.stock,
     };
     context.push(rota);
@@ -100,7 +113,7 @@ class _GrupoAlertasState extends State<_GrupoAlertas> {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final e = _estilo(widget.tipo);
+    final e = _estilo(widget.tipo, podeReceber: widget.podeReceber);
     final n = widget.alertas.length;
     final mostrar = _todos ? widget.alertas : widget.alertas.take(CartaoAlertas.visiveis).toList();
 

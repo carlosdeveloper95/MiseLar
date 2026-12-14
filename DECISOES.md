@@ -331,7 +331,9 @@ Decisões:
   (Definições, 7 por omissão); "Abaixo do mínimo" = produto ativo com stock total (todos os
   armazéns) abaixo do mínimo. Só lotes com stock positivo. Ordem: falta, fora de validade, a
   caducar (pela validade), abaixo do mínimo (pelo nome). Cada alerta leva à ação: falta →
-  Contagem desse armazém; fora de validade → Abate desse lote; os outros → Stock.
+  Contagem desse armazém; fora de validade → Abate desse lote; abaixo do mínimo → Receção
+  para a administração (ação "Receber"; ver P7.2) e Stock para a cozinha, que não recebe;
+  a caducar → Stock.
 - **D7.6 Movimentos.** Filtros por datas (últimos 30 dias por omissão), armazém, tipo e
   produto; mais recentes primeiro, de 100 em 100 ("Ver mais"). As anulações aparecem como
   "Anulação · <tipo>".
@@ -348,9 +350,7 @@ Decisões:
 - **D7.10** Novo atalho no início: Contagem e Abater em Tarefas; Stock, Movimentos e Custos
   numa nova secção Consultas.
 
-### Perguntas em aberto
+### Respostas
 
-- **P7.1** O "custo por pessoa" é por pessoa servida em cada refeição. Um custo por utente e
-  por dia precisaria do número de utentes do lar, que a especificação não tem. Chega assim?
-- **P7.2** Os alertas "A caducar" e "Abaixo do mínimo" levam ao Stock. Quer que o "Abaixo do
-  mínimo" leve antes à Receção (só para a administração)?
+- **P7.1 → sim.** O custo por pessoa é por pessoa servida; não há custo por utente e por dia.
+- **P7.2 → sim.** O alerta "Abaixo do mínimo" leva à Receção para a administração.

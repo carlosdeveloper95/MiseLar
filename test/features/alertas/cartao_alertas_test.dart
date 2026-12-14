@@ -25,7 +25,7 @@ Alerta _a(TipoAlerta tipo, String produto, {String q = '1', DateTime? validade})
 void main() {
   setUpAll(() => initializeDateFormatting('pt_PT'));
 
-  Future<void> abrir(WidgetTester tester, List<Alerta> alertas) async {
+  Future<void> abrir(WidgetTester tester, List<Alerta> alertas, {bool podeReceber = false}) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -33,7 +33,7 @@ void main() {
       overrides: [alertasProvider.overrideWith((ref) async => alertas)],
       child: MaterialApp(
         theme: TemaApp.claro(),
-        home: Scaffold(body: SingleChildScrollView(child: CartaoAlertas(hoje: DateTime(2026, 12, 14)))),
+        home: Scaffold(body: SingleChildScrollView(child: CartaoAlertas(podeReceber: podeReceber, hoje: DateTime(2026, 12, 14)))),
       ),
     ));
     await tester.pumpAndSettle();
@@ -65,5 +65,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Iogurte'), findsNWidgets(6));
     expect(find.text('Ver menos'), findsOneWidget);
+  });
+
+  testWidgets('abaixo do mínimo: a administração recebe, a cozinha só vê o stock', (tester) async {
+    final arroz = [_a(TipoAlerta.abaixoMinimo, 'Arroz', q: '3')];
+    await abrir(tester, arroz);
+    expect(find.text('Receber'), findsNothing);
+    await abrir(tester, arroz, podeReceber: true);
+    expect(find.text('Receber'), findsOneWidget);
   });
 }

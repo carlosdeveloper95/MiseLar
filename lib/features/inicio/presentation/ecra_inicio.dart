@@ -103,7 +103,7 @@ class EcraInicio extends ConsumerWidget {
                       ],
                     ),
                     const TituloSecao('Alertas'),
-                    const CartaoAlertas(),
+                    CartaoAlertas(podeReceber: sessao.eAdministracao),
                     const TituloSecao('Consultas'),
                     GrelhaAtalhos(
                       atalhos: [
