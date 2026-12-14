@@ -6,7 +6,7 @@ só correr o workflow **Publicar** no GitHub.
 
 | | Uma vez | Em cada versão |
 |---|---|---|
-| Servidor | Projeto Supabase de produção (secção 1) | `supabase db push` se houver migrações novas |
+| Servidor | Projeto Supabase de produção (secção 1) | Workflow Servidor de produção, se houver migrações novas |
 | Android | Chave de upload, app na Play Console, 1.º envio à mão (secção 2) | Workflow Publicar |
 | iOS | Conta Apple Developer, app na App Store Connect, chave da API (secção 3) | Workflow Publicar |
 | GitHub | Segredos (secção 4) | — |
@@ -18,18 +18,44 @@ do primeiro envio (ver pergunta P8.1 em `DECISOES.md`).
 
 ## 1. Servidor de produção (Supabase)
 
-1. Seguir a secção *Projeto Supabase alojado (produção)* do `README.md` (criar o projeto
-   na UE, `supabase link`, `supabase db push`, palavra-passe com 8 caracteres no mínimo).
-2. **Emails de confirmação.** O serviço de email que vem com a Supabase só envia para os
-   emails da equipa do projeto Supabase e tem um limite muito baixo por hora. Para quem
-   testa conseguir criar conta, configure um SMTP próprio em *Authentication → Emails →
-   SMTP Settings* (por exemplo Brevo, Resend, Mailgun ou o email da instituição).
-3. Em *Authentication → URL Configuration*, ponha em **Site URL** o site da instituição
-   (é para onde vai quem toca no link de confirmação; a conta fica confirmada na mesma e
-   a pessoa entra na app).
-4. Copiar o **Project URL** e a **publishable key** (*Project Settings → API Keys*): vão
-   para os segredos do GitHub (secção 4) e, para builds à mão, para
-   `ambiente/producao.json` (modelo em `ambiente/producao.exemplo.json`).
+Tudo pelo browser, sem precisar do projeto no computador:
+
+1. Criar o projeto em https://supabase.com/dashboard numa região da UE (por exemplo
+   *Central EU (Frankfurt)*). Guardar a palavra-passe da base de dados que lá se escolhe.
+2. Criar um **token de acesso**: avatar (canto superior direito) → *Account preferences →
+   Access Tokens → Generate new token*. Copiar o token (só se vê uma vez).
+3. No GitHub, criar os segredos `SUPABASE_ACCESS_TOKEN` (o token) e `SUPABASE_PROJECT_REF`
+   (*Project Settings → General → Project ID* na Supabase) — ver secção 4.
+4. GitHub → *Actions → Servidor de produção → Run workflow*, escrever **APLICAR** e
+   carregar em *Run workflow*. Cria as tabelas, funções e regras de segurança. Repete-se
+   sempre que houver migrações novas (é seguro correr outra vez: só aplica as que faltam).
+5. Na Supabase, em *Authentication*:
+   - *Sign In / Providers → Email*: comprimento mínimo da palavra-passe **8**;
+   - **Confirm email**: o serviço de email que vem com a Supabase só envia para os emails
+     da equipa do projeto Supabase e tem um limite muito baixo por hora. Para os
+     primeiros testes, **desligue** *Confirm email*; antes de alargar os testes, configure
+     um SMTP próprio em *Emails → SMTP Settings* (Brevo, Resend, Mailgun ou o email da
+     instituição) e volte a ligá-lo;
+   - *URL Configuration → Site URL*: o site da instituição (é para onde vai quem toca no
+     link de confirmação; a conta fica confirmada e a pessoa entra na app).
+6. Copiar o **Project URL** e a **publishable key** (*Project Settings → API Keys*) para os
+   segredos `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` (secção 4).
+
+Com o projeto no computador, os passos 2 a 4 também se fazem com
+`supabase link --project-ref <referencia>` e `supabase db push` (ver `README.md`).
+
+## Começar já: APK para Android, sem Play Console
+
+Depois da secção 1 (só precisa dos quatro segredos da Supabase):
+
+1. *Actions → Publicar → Run workflow* → **android**. Demora uns 7 minutos.
+2. Na página da execução, em **Artifacts**, descarregar `stocklar-android-N` (zip com o
+   `app-release.apk`).
+3. Enviar o APK para os telemóveis (email, Drive…), abrir e autorizar "instalar apps
+   desta origem".
+
+Sem a chave de upload (secção 2.1), este APK fica assinado com a chave de testes: quando
+passarem para a Play Store, é preciso desinstalá-lo primeiro.
 
 ## 2. Android — Play Console
 
@@ -134,6 +160,8 @@ Em *Settings → Secrets and variables → Actions → New repository secret*:
 
 | Segredo | O que é |
 |---|---|
+| `SUPABASE_ACCESS_TOKEN` | Token de acesso da Supabase (1.2) |
+| `SUPABASE_PROJECT_REF` | Project ID do projeto de produção (1.3) |
 | `SUPABASE_URL` | Project URL da Supabase de produção |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key da Supabase de produção |
 | `ANDROID_KEYSTORE_BASE64` | A chave de upload em base64 (comando abaixo) |
@@ -156,6 +184,8 @@ Workflows (`.github/workflows/`):
 
 - **Testes** — em cada envio para o GitHub: `flutter analyze`, `flutter test` e
   `supabase test db`.
+- **Servidor de produção** — à mão, escrevendo APLICAR: envia as migrações para a
+  Supabase de produção.
 - **Publicar** — à mão (*Actions → Publicar → Run workflow*, escolhendo Android, iOS ou
   ambas) ou ao enviar uma etiqueta `v*`:
 
@@ -179,8 +209,8 @@ Workflows (`.github/workflows/`):
 - O **número de compilação** é o número da execução do workflow Publicar: cresce sempre,
   como as lojas exigem.
 - Quem testa vê os dois no fundo das **Definições** ("StockLar · Versão 0.1.0 (12)").
-- Antes de publicar uma versão com migrações novas, aplicá-las na produção:
-  `supabase db push`.
+- Antes de publicar uma versão com migrações novas, aplicá-las na produção com o
+  workflow **Servidor de produção**.
 
 ## 6. Testes internos
 

@@ -172,6 +172,8 @@ dart run flutter_launcher_icons
 
 - **Testes** (`.github/workflows/testes.yml`): em cada envio, `flutter analyze`,
   `flutter test` e `supabase test db`.
+- **Servidor de produção** (`.github/workflows/servidor.yml`): à mão; aplica as migrações
+  no projeto Supabase de produção (sem precisar do projeto no computador).
 - **Publicar** (`.github/workflows/publicar.yml`): à mão ou com uma etiqueta `v*`; faz os
   builds de Android e iOS e envia-os para o teste interno da Play Console e para o
   TestFlight, se os segredos estiverem configurados.

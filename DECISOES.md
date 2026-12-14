@@ -388,6 +388,10 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
   "Refeição / Dia / Mês". O ecrã de entrada mostra o ícone da app em vez da letra "S".
 - **D8.11** O workflow Publicar confirma no APK o pacote, a versão e a permissão de
   Internet, para o erro de D8.1 não voltar.
+- **D8.12** Workflow **Servidor de produção** (à mão, com a palavra APLICAR): envia as
+  migrações para a Supabase de produção com um token de acesso, para se poder montar e
+  atualizar o servidor só com o browser. Não envia `config.jsonc` (as definições de
+  autenticação da produção mudam-se no painel da Supabase).
 
 ### Perguntas em aberto
 
