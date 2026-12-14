@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,13 +11,49 @@ import 'package:stocklar/features/armazens/domain/armazem.dart';
 import 'package:stocklar/features/produtos/domain/produto.dart';
 import 'package:stocklar/features/produtos/domain/unidade.dart';
 import 'package:stocklar/features/produtos/presentation/produtos_providers.dart';
+import 'package:stocklar/features/rececao/data/leitor_faturas.dart';
 import 'package:stocklar/features/rececao/data/repositorio_rececao.dart';
+import 'package:stocklar/features/rececao/domain/fatura.dart';
 import 'package:stocklar/features/rececao/domain/rececao.dart';
 import 'package:stocklar/features/rececao/presentation/ecra_rececao.dart';
+import 'package:stocklar/features/rececao/presentation/escolher_fatura.dart';
 
 class _RepoFalso extends Mock implements RepositorioRececao {}
 
+class _LeitorFalso extends Mock implements LeitorFaturas {}
+
+Map<String, dynamic> _linhaFatura(String descricao, {Object? produto, Object? embalagem, Object? base, required num total,
+        num quantidade = 1, String unidade = 'CX', String confianca = 'alta'}) =>
+    {
+      'codigo_artigo': null,
+      'descricao': descricao,
+      'quantidade_fatura': quantidade,
+      'unidade_fatura': unidade,
+      'total_sem_iva': null,
+      'taxa_iva': null,
+      'total_com_iva': total,
+      'produto_id': produto,
+      'embalagem_id': embalagem,
+      'quantidade_base': base,
+      'confianca': confianca,
+    };
+
+FaturaLida _faturaExemplo({num total = 18.4}) => FaturaLida.deJson({
+      'fornecedor': {'nome': 'Makro', 'nif': '503630330'},
+      'numero': 'FT 2026/123',
+      'data': '2026-12-10',
+      'total_sem_iva': null,
+      'total_com_iva': total,
+      'linhas': [
+        _linhaFatura('ARROZ CAROL 1KG CX10', total: 12, confianca: 'baixa'),
+        _linhaFatura('BATATA NOVA', produto: 'p2', base: 5, total: 3.9, quantidade: 5, unidade: 'KG'),
+        _linhaFatura('LEITE UHT MG 1L', total: 2.5, quantidade: 6, unidade: 'UN', confianca: 'baixa'),
+      ],
+    });
+
 Decimal d(String s) => Decimal.parse(s);
+
+final _dez = Decimal.fromInt(10);
 
 final _arroz = Produto(
   id: 'p1',
@@ -31,13 +69,28 @@ const _armazens = [
 
 void main() {
   late _RepoFalso repo;
+  late _LeitorFalso leitor;
 
   setUpAll(() {
+    registerFallbackValue(Uint8List(0));
+    registerFallbackValue(const FaturaLida());
     registerFallbackValue(OrigemRececao.compra);
     registerFallbackValue(DateTime(2000));
     registerFallbackValue(<LinhaRececao>[]);
   });
-  setUp(() => repo = _RepoFalso());
+  setUp(() {
+    repo = _RepoFalso();
+    leitor = _LeitorFalso();
+  });
+
+  void faturaLida(FaturaLida f) {
+    when(() => leitor.ler(any(), any())).thenAnswer((_) async => f);
+    when(() => leitor.associacoes(any())).thenAnswer((_) async => [
+          AssociacaoArtigo(produtoId: 'p1', embalagemId: 'e1', basePorUnidade: _dez),
+          null,
+          null,
+        ]);
+  }
 
   Future<void> registarChamada() async => when(() => repo.registar(
         armazemId: any(named: 'armazemId'),
@@ -45,6 +98,7 @@ void main() {
         origem: any(named: 'origem'),
         fornecedor: any(named: 'fornecedor'),
         linhas: any(named: 'linhas'),
+        fatura: any(named: 'fatura'),
       )).thenAnswer((_) async => 'doc1');
 
   Future<void> abrir(WidgetTester tester) async {
@@ -56,6 +110,8 @@ void main() {
         overrides: [
           repositorioRececaoProvider.overrideWithValue(repo),
           produtosProvider.overrideWith((ref) async => [_arroz, _batata]),
+          leitorFaturasProvider.overrideWithValue(leitor),
+          escolherFaturaProvider.overrideWithValue((_) async => (bytes: Uint8List.fromList([1, 2, 3]), tipo: 'image/jpeg')),
         ],
         child: MaterialApp(
           theme: TemaApp.claro(),
@@ -120,7 +176,7 @@ void main() {
     await tester.tap(find.text('kg a granel').last);
     await tester.pumpAndSettle();
     expect(campo('Quantidade (kg)'), findsOneWidget);
-    expect(find.text('Preço por kg (opcional)'), findsOneWidget);
+    expect(find.text('Preço por kg com IVA (opcional)'), findsOneWidget);
 
     // Sem embalagens, o produto entra logo a granel.
     await acrescentar(tester, 'Batata');
@@ -147,7 +203,7 @@ void main() {
     await tester.enterText(campo('Fornecedor (opcional)'), 'Mercearia Central');
     await acrescentar(tester, 'Arroz');
     await tester.enterText(campo('Quantidade (embalagens)'), '6');
-    await tester.enterText(campo('Preço por embalagem (opcional)'), '1,10');
+    await tester.enterText(campo('Preço por embalagem com IVA (opcional)'), '1,10');
     await tester.enterText(campo('Lote (opcional)'), 'A-77');
 
     // Validade: 10 de janeiro (mês seguinte no calendário).
@@ -206,5 +262,133 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsOneWidget);
     expect(find.text('Receção registada.'), findsNothing);
+  });
+
+  Future<void> lerFatura(WidgetTester tester) async {
+    await tester.tap(find.text('Ler fatura'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('lê a fatura: fornecedor, cartão da fatura e linhas preenchidas', (tester) async {
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await tester.tap(find.text('Donativo'));
+    await tester.pumpAndSettle();
+    await lerFatura(tester);
+
+    expect(find.text('Fornecedor (opcional)'), findsOneWidget, reason: 'volta a Compra');
+    expect(tester.widget<TextFormField>(campo('Fornecedor (opcional)')).controller!.text, 'Makro');
+    expect(find.text('Fatura FT 2026/123 · 10/12/2026 · Total ${formatarEuros(d('18.4'))}'), findsOneWidget);
+    expect(find.text('Produtos (3)'), findsOneWidget);
+
+    // Aprendida: 1 CX × 10 kg = 10 pacotes a 1,20 €.
+    expect(find.text('Arroz'), findsOneWidget);
+    expect(find.text('Na fatura: ARROZ CAROL 1KG CX10 · 1 CX'), findsOneWidget);
+    expect(find.text('Como da última vez'), findsOneWidget);
+    expect(tester.widget<TextFormField>(campo('Quantidade (embalagens)')).controller!.text, '10');
+    expect(tester.widget<TextFormField>(campo('Preço por embalagem com IVA (opcional)')).controller!.text, '1,20');
+
+    // Sugerida pela IA: 5 kg de batata a granel a 0,78 €/kg.
+    expect(find.text('Sugestão: confirme o produto'), findsOneWidget);
+    expect(tester.widget<TextFormField>(campo('Quantidade (kg)')).controller!.text, '5');
+    expect(tester.widget<TextFormField>(campo('Preço por kg com IVA (opcional)')).controller!.text, '0,78');
+
+    // Por associar.
+    expect(find.text('LEITE UHT MG 1L'), findsOneWidget);
+    expect(find.text('Por associar'), findsOneWidget);
+    expect(find.text('Na fatura: 6 UN · Total ${formatarEuros(d('2.5'))}'), findsOneWidget);
+    expect(find.text('Escolher produto'), findsOneWidget);
+    expect(find.text('Tirar'), findsOneWidget);
+  });
+
+  testWidgets('com linhas a amarelo não regista', (tester) async {
+    await registarChamada();
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Registar receção'));
+    await tester.pumpAndSettle();
+    expect(find.text('Associe ou tire as linhas a amarelo.'), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+    verifyZeroInteractions(repo);
+  });
+
+  testWidgets('depois de tirar a linha amarela regista com a fatura e os artigos', (tester) async {
+    await registarChamada();
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Tirar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Produtos (2)'), findsOneWidget);
+
+    await tester.tap(find.text('Registar receção'));
+    await tester.pumpAndSettle();
+    await tester.tap(noDialogo('Registar receção'));
+    await tester.pumpAndSettle();
+
+    final chamada = verify(() => repo.registar(
+          armazemId: 'a1',
+          data: DateTime(2026, 12, 14),
+          origem: OrigemRececao.compra,
+          fornecedor: 'Makro',
+          linhas: captureAny(named: 'linhas'),
+          fatura: captureAny(named: 'fatura'),
+        ));
+    chamada.called(1);
+    final linhas = chamada.captured[0] as List<LinhaRececao>;
+    final fatura = chamada.captured[1] as FaturaLida;
+    expect(fatura.fornecedorNif, '503630330');
+    expect(linhas, hasLength(2));
+    expect(linhas[0].produto.id, 'p1');
+    expect(linhas[0].quantidade, d('10'));
+    expect(linhas[0].precoEmbalagem, d('1.2'));
+    expect(linhas[0].artigoDescricao, 'ARROZ CAROL 1KG CX10');
+    expect(linhas[0].artigoUnidade, 'CX');
+    expect(linhas[0].quantidadeFatura, d('1'));
+    expect(linhas[1].produto.id, 'p2');
+    expect(linhas[1].embalagem, isNull);
+    expect(linhas[1].quantidade, d('5'));
+  });
+
+  testWidgets('escolher o produto numa linha amarela', (tester) async {
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Escolher produto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batata').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Por associar'), findsNothing);
+    expect(find.text('Na fatura: LEITE UHT MG 1L · 6 UN · Total ${formatarEuros(d('2.5'))}'), findsOneWidget);
+    expect(campo('Quantidade (kg)'), findsNWidgets(2));
+  });
+
+  testWidgets('não substitui o fornecedor já escrito', (tester) async {
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await tester.enterText(campo('Fornecedor (opcional)'), 'Mercado');
+    await lerFatura(tester);
+    expect(tester.widget<TextFormField>(campo('Fornecedor (opcional)')).controller!.text, 'Mercado');
+  });
+
+  testWidgets('erro na leitura mostra a mensagem e não muda o formulário', (tester) async {
+    when(() => leitor.ler(any(), any())).thenThrow(const ErroLeituraFatura('A leitura de faturas ainda não está configurada.'));
+    await abrir(tester);
+    await lerFatura(tester);
+    expect(find.text('A leitura de faturas ainda não está configurada.'), findsOneWidget);
+    expect(find.text('Produtos (0)'), findsOneWidget);
+    expect(tester.widget<TextFormField>(campo('Fornecedor (opcional)')).controller!.text, '');
+  });
+
+  testWidgets('avisa quando a soma das linhas não bate com o total da fatura', (tester) async {
+    faturaLida(_faturaExemplo(total: 20));
+    await abrir(tester);
+    await lerFatura(tester);
+    expect(
+      find.text('A soma das linhas (${formatarEuros(d('18.4'))}) não bate com o total da fatura '
+          '(${formatarEuros(d('20'))}). Confirme os preços.'),
+      findsOneWidget,
+    );
   });
 }

@@ -19,8 +19,12 @@ import '../../armazens/presentation/campo_armazem.dart';
 import '../../produtos/domain/produto.dart';
 import '../../produtos/presentation/escolher_produto.dart';
 import '../../stock/presentation/stock_providers.dart';
+import '../../produtos/presentation/produtos_providers.dart';
+import '../data/leitor_faturas.dart';
 import '../data/repositorio_rececao.dart';
+import '../domain/fatura.dart';
 import '../domain/rececao.dart';
+import 'escolher_fatura.dart';
 import 'rececao_providers.dart';
 
 /// Nova receção de mercadoria (compra ou donativo).
@@ -62,15 +66,35 @@ class EcraRececao extends ConsumerWidget {
 
 /// Linha enquanto está a ser preenchida.
 class _Linha {
-  _Linha(this.produto) : embalagem = produto.embalagensAtivas.isEmpty ? null : produto.embalagensAtivas.first;
+  _Linha(Produto this.produto)
+      : proposta = null,
+        embalagem = produto.embalagensAtivas.firstOrNull;
+
+  /// Linha vinda da fatura; sem produto fica "por associar" (amarela).
+  _Linha.daFatura(PropostaLinha this.proposta)
+      : produto = proposta.produto,
+        embalagem = proposta.embalagem {
+    if (proposta!.quantidade != null) quantidade.text = formatarDecimal(proposta!.quantidade!, casas: 4);
+    if (proposta!.preco != null) preco.text = _formatarPreco(proposta!.preco!);
+  }
 
   final Key chave = UniqueKey();
-  final Produto produto;
+  Produto? produto;
+  final PropostaLinha? proposta;
   Embalagem? embalagem;
   DateTime? validade;
   final quantidade = TextEditingController();
   final lote = TextEditingController();
   final preco = TextEditingController();
+
+  bool get porAssociar => produto == null;
+
+  void escolher(Produto p) {
+    produto = p;
+    embalagem = p.embalagensAtivas.firstOrNull;
+    quantidade.clear();
+    preco.clear();
+  }
 
   void dispose() {
     quantidade.dispose();
@@ -78,15 +102,26 @@ class _Linha {
     preco.dispose();
   }
 
-  LinhaRececao paraLinha() => LinhaRececao(
-        produto: produto,
-        embalagem: embalagem,
-        quantidade: lerDecimal(quantidade.text)!,
-        loteCodigo: lote.text.trim().isEmpty ? null : lote.text.trim(),
-        validade: validade,
-        precoEmbalagem: preco.text.trim().isEmpty ? null : lerDecimal(preco.text),
-      );
+  LinhaRececao paraLinha() {
+    final o = proposta?.origem;
+    return LinhaRececao(
+      produto: produto!,
+      embalagem: embalagem,
+      quantidade: lerDecimal(quantidade.text)!,
+      loteCodigo: lote.text.trim().isEmpty ? null : lote.text.trim(),
+      validade: validade,
+      precoEmbalagem: preco.text.trim().isEmpty ? null : lerDecimal(preco.text),
+      artigoCodigo: o?.codigoArtigo,
+      artigoDescricao: o?.descricao,
+      artigoUnidade: o?.unidadeFatura,
+      quantidadeFatura: o?.quantidadeFatura,
+    );
+  }
 }
+
+/// Preço com 2 casas quando é exato ao cêntimo; senão até 4 casas.
+String _formatarPreco(Decimal p) =>
+    p == p.round(scale: 2) ? formatarDecimal(p, casas: 2, fixas: true) : formatarDecimal(p, casas: 4);
 
 String? validarPreco(String? valor) {
   final t = valor?.trim() ?? '';
@@ -120,6 +155,9 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
   var _origem = OrigemRececao.compra;
   var _ocupado = false;
   var _semLinhas = false;
+  var _porAssociar = false;
+  var _aLer = false;
+  FaturaLida? _fatura;
 
   @override
   void initState() {
@@ -140,7 +178,10 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
   }
 
   Future<void> _acrescentar() async {
-    final produto = await escolherProduto(context, jaEscolhidos: {for (final l in _linhas) l.produto.id!});
+    final produto = await escolherProduto(context, jaEscolhidos: {
+      for (final l in _linhas)
+        if (l.produto != null) l.produto!.id!,
+    });
     if (produto == null || !mounted) return;
     setState(() {
       _linhas.add(_Linha(produto));
@@ -148,15 +189,59 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
     });
   }
 
+  Future<void> _associar(_Linha l) async {
+    final produto = await escolherProduto(context);
+    if (produto == null || !mounted) return;
+    setState(() {
+      l.escolher(produto);
+      _porAssociar = _linhas.any((x) => x.porAssociar);
+    });
+  }
+
+  Future<void> _lerFatura() async {
+    final ficheiro = await ref.read(escolherFaturaProvider)(context);
+    if (ficheiro == null || !mounted) return;
+    setState(() => _aLer = true);
+    try {
+      final leitor = ref.read(leitorFaturasProvider);
+      final fatura = await leitor.ler(ficheiro.bytes, ficheiro.tipo);
+      final associacoes = await leitor.associacoes(fatura);
+      final produtos = await ref.read(produtosProvider.future);
+      final propostas = juntarFatura(fatura, associacoes, produtos);
+      if (!mounted) return;
+      setState(() {
+        _origem = OrigemRececao.compra;
+        if (_fornecedor.text.trim().isEmpty && fatura.fornecedorNome != null) {
+          _fornecedor.text = fatura.fornecedorNome!;
+        }
+        _fatura = fatura;
+        _linhas.addAll(propostas.map(_Linha.daFatura));
+        _semLinhas = false;
+      });
+    } on ErroLeituraFatura catch (e) {
+      if (mounted) mostrarMensagem(context, e.mensagem);
+    } catch (e) {
+      if (mounted) mostrarErro(context, e);
+    } finally {
+      if (mounted) setState(() => _aLer = false);
+    }
+  }
+
   void _remover(_Linha l) {
-    setState(() => _linhas.remove(l));
+    setState(() {
+      _linhas.remove(l);
+      _porAssociar = _porAssociar && _linhas.any((x) => x.porAssociar);
+    });
     l.dispose();
   }
 
   Future<void> _registar() async {
     final valido = _form.currentState!.validate();
-    setState(() => _semLinhas = _linhas.isEmpty);
-    if (!valido || _linhas.isEmpty) return;
+    setState(() {
+      _semLinhas = _linhas.isEmpty;
+      _porAssociar = _linhas.any((l) => l.porAssociar);
+    });
+    if (!valido || _linhas.isEmpty || _porAssociar) return;
 
     final linhas = [for (final l in _linhas) l.paraLinha()];
     final armazem = widget.armazens.firstWhere((a) => a.id == _armazemId);
@@ -185,6 +270,7 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
             origem: _origem,
             fornecedor: fornecedor.isEmpty ? null : fornecedor,
             linhas: linhas,
+            fatura: _fatura,
           );
       ref.invalidate(stockProvider);
       ref.invalidate(rececoesProvider);
@@ -250,16 +336,43 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
                   maxLength: 120,
                   decoration: InputDecoration(labelText: '${_origem.rotuloEntidade} (opcional)', counterText: ''),
                 ),
+                const SizedBox(height: 16),
+                if (_aLer)
+                  const _ALer()
+                else
+                  OutlinedButton.icon(
+                    onPressed: _ocupado ? null : _lerFatura,
+                    icon: const Icon(Icons.document_scanner_outlined),
+                    label: const Text('Ler fatura'),
+                  ),
+                if (_fatura != null) ...[
+                  const SizedBox(height: 12),
+                  _CartaoFatura(fatura: _fatura!),
+                ],
                 TituloSecao('Produtos (${_linhas.length})'),
                 for (final l in _linhas)
                   Padding(
                     key: l.chave,
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: _CartaoLinha(
-                      linha: l,
-                      hoje: _hoje,
-                      aoMudar: () => setState(() {}),
-                      aoRemover: () => _remover(l),
+                    child: l.porAssociar
+                        ? _CartaoPorAssociar(
+                            linha: l,
+                            aoEscolher: _ocupado ? null : () => _associar(l),
+                            aoRemover: () => _remover(l),
+                          )
+                        : _CartaoLinha(
+                            linha: l,
+                            hoje: _hoje,
+                            aoMudar: () => setState(() {}),
+                            aoRemover: () => _remover(l),
+                          ),
+                  ),
+                if (_porAssociar)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Text(
+                      'Associe ou tire as linhas a amarelo.',
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
                     ),
                   ),
                 if (_semLinhas)
@@ -293,6 +406,136 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
 
 const _granel = '_granel';
 
+/// Quantidade e unidade tal como vêm na fatura: "6 UN".
+String? _quantidadeFatura(LinhaFatura o) {
+  if (o.quantidadeFatura == null) return null;
+  final q = formatarDecimal(o.quantidadeFatura!, casas: 4);
+  return o.unidadeFatura == null ? q : '$q ${o.unidadeFatura}';
+}
+
+/// "Na fatura: ARROZ · 1 CX · Total 12,00 €" (o total só quando não há preço).
+String _naFatura(LinhaFatura o, {required bool comDescricao, required bool comTotal}) {
+  final total = o.totalComIvaCalculado;
+  final quantidade = _quantidadeFatura(o);
+  final partes = [
+    if (comDescricao) [if (o.codigoArtigo != null) o.codigoArtigo!, o.descricao].join(' '),
+    ?quantidade,
+    if (comTotal && total != null) 'Total ${formatarEuros(total)}',
+  ];
+  return 'Na fatura: ${partes.join(' · ')}';
+}
+
+class _ALer extends StatelessWidget {
+  const _ALer();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5)),
+        const SizedBox(width: 12),
+        Flexible(child: Text('A ler a fatura… pode demorar até meio minuto.', style: Theme.of(context).textTheme.bodyMedium)),
+      ],
+    );
+  }
+}
+
+class _CartaoFatura extends StatelessWidget {
+  const _CartaoFatura({required this.fatura});
+
+  final FaturaLida fatura;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final partes = [
+      'Fatura${fatura.numero == null ? '' : ' ${fatura.numero}'}',
+      if (fatura.data != null) formatarData(fatura.data!),
+      if (fatura.totalComIva != null) 'Total ${formatarEuros(fatura.totalComIva!)}',
+    ];
+    final diferenca = diferencaTotais(fatura);
+    final soma = fatura.linhas.fold(Decimal.zero, (s, l) => s + (l.totalComIvaCalculado ?? Decimal.zero));
+    return Card(
+      color: Cores.cobaltoClaro,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.receipt_long_outlined, color: Cores.cobalto),
+                const SizedBox(width: 8),
+                Expanded(child: Text(partes.join(' · '), style: t.titleSmall)),
+              ],
+            ),
+            if (diferenca != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                'A soma das linhas (${formatarEuros(soma)}) não bate com o total da fatura '
+                '(${formatarEuros(fatura.totalComIva!)}). Confirme os preços.',
+                style: t.bodyMedium?.copyWith(color: Cores.tomate),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Linha da fatura que a app não sabe a que produto corresponde.
+class _CartaoPorAssociar extends StatelessWidget {
+  const _CartaoPorAssociar({required this.linha, required this.aoEscolher, required this.aoRemover});
+
+  final _Linha linha;
+  final VoidCallback? aoEscolher;
+  final VoidCallback aoRemover;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final o = linha.proposta!.origem;
+    return Card(
+      color: Cores.gemaClaro,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Cores.gema, width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text([if (o.codigoArtigo != null) o.codigoArtigo!, o.descricao].join(' '), style: t.titleMedium),
+            const SizedBox(height: 4),
+            Text('Por associar', style: t.labelLarge?.copyWith(color: Cores.tinta)),
+            if (_quantidadeFatura(o) != null || o.totalComIvaCalculado != null)
+              Text(_naFatura(o, comDescricao: false, comTotal: true), style: t.bodyMedium),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: aoEscolher,
+                  icon: const Icon(Icons.link_rounded),
+                  label: const Text('Escolher produto'),
+                ),
+                TextButton.icon(
+                  onPressed: aoRemover,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Tirar'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CartaoLinha extends StatelessWidget {
   const _CartaoLinha({required this.linha, required this.hoje, required this.aoMudar, required this.aoRemover});
 
@@ -304,8 +547,9 @@ class _CartaoLinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final p = linha.produto;
+    final p = linha.produto!;
     final u = p.unidadeBase.codigo;
+    final proposta = linha.proposta;
     final emb = linha.embalagem;
     final q = lerDecimal(linha.quantidade.text);
     final previsao = (q != null && q > Decimal.zero && emb != null)
@@ -329,6 +573,23 @@ class _CartaoLinha extends StatelessWidget {
                 ),
               ],
             ),
+            if (proposta != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8, bottom: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _naFatura(proposta.origem, comDescricao: true, comTotal: linha.preco.text.trim().isEmpty),
+                      style: t.bodyMedium?.copyWith(color: Cores.tintaSuave),
+                    ),
+                    if (proposta.estado == EstadoLinhaFatura.aprendido)
+                      Text('Como da última vez', style: t.bodySmall?.copyWith(color: Cores.erva))
+                    else if (proposta.estado == EstadoLinhaFatura.sugerido)
+                      Text('Sugestão: confirme o produto', style: t.bodySmall?.copyWith(color: Cores.gema)),
+                  ],
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Column(
@@ -382,10 +643,11 @@ class _CartaoLinha extends StatelessWidget {
                     controller: linha.preco,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
-                      labelText: emb == null ? 'Preço por $u (opcional)' : 'Preço por embalagem (opcional)',
+                      labelText: emb == null ? 'Preço por $u com IVA (opcional)' : 'Preço por embalagem com IVA (opcional)',
                       suffixText: '€',
                     ),
                     validator: validarPreco,
+                    onChanged: proposta == null ? null : (_) => aoMudar(),
                   ),
                   const SizedBox(height: 16),
                   TextFormField(

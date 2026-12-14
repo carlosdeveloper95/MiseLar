@@ -8,12 +8,14 @@ environment:
 
 dependencies:
   decimal: ^3.2.7
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   go_router: ^18.2.0
+  image_picker: ^1.2.4
   intl: ^0.20.3
   material_ui: ^1.1.0
   package_info_plus: ^10.2.2
