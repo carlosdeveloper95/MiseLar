@@ -586,7 +586,7 @@ class _CartaoLinha extends StatelessWidget {
                     if (proposta.estado == EstadoLinhaFatura.aprendido)
                       Text('Como da última vez', style: t.bodySmall?.copyWith(color: Cores.erva))
                     else if (proposta.estado == EstadoLinhaFatura.sugerido)
-                      Text('Sugestão: confirme o produto', style: t.bodySmall?.copyWith(color: Cores.gema)),
+                      Text('Sugestão: confirme o produto', style: t.bodySmall?.copyWith(color: Cores.tinta, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),

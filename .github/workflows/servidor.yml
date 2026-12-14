@@ -4,6 +4,10 @@
 # Segredos (Settings → Secrets and variables → Actions), explicados em PUBLICACAO.md:
 #   SUPABASE_ACCESS_TOKEN  — token pessoal da Supabase (Account → Access Tokens)
 #   SUPABASE_PROJECT_REF   — referência do projeto (Project Settings → General → Project ID)
+#   ANTHROPIC_API_KEY      — opcional: chave da Anthropic para ler faturas com IA
+#
+# Também publica a função "ler-fatura" e, se houver ANTHROPIC_API_KEY, grava-a nos
+# segredos das funções da Supabase (nunca vai para a app nem para o repositório).
 name: Servidor de produção
 
 on:
@@ -23,7 +27,7 @@ permissions:
 
 jobs:
   migracoes:
-    name: Aplicar migrações na produção
+    name: Aplicar migrações e publicar funções na produção
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -61,5 +65,33 @@ jobs:
           exit $estado
       - name: Aplicar
         run: supabase db push --remote="$SUPABASE_PROJECT_REF" --skip-vault
+      - name: Publicar a função de leitura de faturas
+        run: |
+          set +e
+          supabase functions deploy ler-fatura --remote="$SUPABASE_PROJECT_REF" --use-api 2>&1 | tee saida.txt
+          estado=${PIPESTATUS[0]}
+          if grep -q "Missing required permission" saida.txt; then
+            echo "::error::O token SUPABASE_ACCESS_TOKEN não tem permissão para publicar funções. Gere um token com permissão para funções e segredos (PUBLICACAO.md, secção 1, passo 2)."
+          fi
+          exit $estado
+      - name: Chave da IA nos segredos das funções
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::Sem o segredo ANTHROPIC_API_KEY: a leitura de faturas fica desligada (PUBLICACAO.md, secção 7)."
+            exit 0
+          fi
+          umask 077
+          ficheiro="$RUNNER_TEMP/segredos.env"
+          printf 'ANTHROPIC_API_KEY=%s\n' "$ANTHROPIC_API_KEY" > "$ficheiro"
+          set +e
+          supabase secrets set --remote="$SUPABASE_PROJECT_REF" --env-file "$ficheiro" 2>&1 | tee saida.txt
+          estado=${PIPESTATUS[0]}
+          rm -f "$ficheiro"
+          if grep -q "Missing required permission" saida.txt; then
+            echo "::error::O token SUPABASE_ACCESS_TOKEN não tem permissão para gravar segredos. Gere um token com permissão para funções e segredos (PUBLICACAO.md, secção 1, passo 2)."
+          fi
+          exit $estado
       - name: Estado final
         run: supabase migration list --remote="$SUPABASE_PROJECT_REF"

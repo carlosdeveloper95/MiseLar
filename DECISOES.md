@@ -414,3 +414,42 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
 - **P8.4** Os envios precisam das contas pagas e dos segredos da secção 4 do
   `PUBLICACAO.md` (contas Google Play e Apple Developer, de preferência em nome da
   instituição). Quem as cria?
+
+## Ler faturas com IA
+
+Pedido: ler a fatura do fornecedor com IA e preencher fornecedor, artigo, descrição,
+quantidade e preço. Desenho aprovado em
+`docs/superpowers/specs/2026-12-14-ler-faturas-design.md`.
+
+- **DF.1** Opção A: a IA **sugere** e a pessoa **confirma**. Linhas que a app não sabe
+  associar ficam **a amarelo** ("Por associar") e a receção não se regista enquanto
+  houver alguma. A app nunca cria produtos sozinha.
+- **DF.2** A app **aprende por fornecedor**: ao registar uma receção lida de uma fatura,
+  guarda "este artigo deste fornecedor = este produto/embalagem, X unidades base por
+  unidade faturada" (`artigos_fornecedor`). Na fatura seguinte, essa associação ganha à
+  sugestão da IA ("Como da última vez"). A última associação confirmada substitui a anterior.
+- **DF.3** Chave do fornecedor: `nif:<dígitos>` quando o NIF lido tem 9 ou mais dígitos,
+  senão `nome:<nome normalizado>`; tirada sempre da **leitura**, não do campo escrito à mão
+  (escrever "Makro" em vez de "MAKRO Cash & Carry" não muda o que se aprende). Chave do
+  artigo: `c:<código>|<unidade>` ou `d:<descrição>|<unidade>` (minúsculas, sem acentos nem
+  pontuação); a unidade faz parte da chave (a mesma referência à caixa e à unidade são
+  artigos diferentes).
+- **DF.4** Os preços na receção passam a ser **com IVA** (os rótulos dizem-no). Preço por
+  embalagem = total da linha com IVA ÷ n.º de embalagens; se a quantidade não der
+  embalagens inteiras, a linha vai a granel com preço por unidade base. Aviso quando a soma
+  das linhas difere do total da fatura em mais de 0,50 €.
+- **DF.5** A IA é o Claude (Anthropic), chamado por uma função da Supabase (`ler-fatura`)
+  com a chave nos segredos das funções. A função só aceita quem é da administração, recebe
+  imagens JPEG/PNG/WebP ou PDF até 8 MB, manda o catálogo ativo da instituição para a IA
+  sugerir produtos e **limpa a resposta**: ids que não são do catálogo (ou embalagens de
+  outro produto) passam a vazio e a linha fica amarela. O texto da fatura é tratado como
+  dados, nunca como instruções.
+- **DF.6** Ler outra fatura na mesma receção **acrescenta** linhas; a receção aprende com o
+  fornecedor da última fatura lida. A data da receção não muda (é o dia em que chegou).
+- **DF.7** Preço preenchido com 2 casas quando é exato ao cêntimo (1,20), senão com até 4.
+  Nas linhas a amarelo (ou associadas depois) mostra-se o total da linha da fatura, para
+  ajudar a escrever o preço.
+- **DF.8** Fotografias reduzidas na app a 2000 px e JPEG 85 % antes de enviar (menos dados
+  e mais barato, sem perder a leitura).
+- **DF.9** Custo estimado: 3 a 6 cêntimos por fatura. A fatura é enviada à Anthropic para ser
+  lida e não é guardada pela app; a política de privacidade (P8.3) tem de o dizer.

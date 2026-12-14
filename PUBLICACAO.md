@@ -24,14 +24,17 @@ Tudo pelo browser, sem precisar do projeto no computador:
    *Central EU (Frankfurt)*). Guardar a palavra-passe da base de dados que lá se escolhe.
 2. Criar um **token de acesso**: avatar (canto superior direito) → *Account preferences →
    Access Tokens → Generate new token*. Copiar o token (só se vê uma vez).
-   **Permissões do token:** tem de poder **escrever na base de dados** (e nas migrações), pelo
-   menos neste projeto. Um token só de leitura falha no passo 4 com
+   **Permissões do token:** tem de poder **escrever na base de dados** (e nas migrações) e
+   **publicar funções e gravar segredos** (*Edge Functions* e *Secrets*), pelo menos neste
+   projeto. Um token só de leitura falha no passo 4 com
    `Missing required permission(s): database_write`. Nesse caso, gerar um token novo com
-   essas permissões e substituir o segredo `SUPABASE_ACCESS_TOKEN`.
+   essas permissões e substituir o segredo `SUPABASE_ACCESS_TOKEN`. O mesmo para erros de
+   permissão nos passos "Publicar a função de leitura de faturas" ou "Chave da IA".
 3. No GitHub, criar os segredos `SUPABASE_ACCESS_TOKEN` (o token) e `SUPABASE_PROJECT_REF`
    (*Project Settings → General → Project ID* na Supabase) — ver secção 4.
 4. GitHub → *Actions → Servidor de produção → Run workflow*, escrever **APLICAR** e
-   carregar em *Run workflow*. Cria as tabelas, funções e regras de segurança. Repete-se
+   carregar em *Run workflow*. Cria as tabelas, funções e regras de segurança e publica a
+   função de leitura de faturas (secção 7). Repete-se
    sempre que houver migrações novas (é seguro correr outra vez: só aplica as que faltam).
 5. Na Supabase, em *Authentication*:
    - *Sign In / Providers → Email*: comprimento mínimo da palavra-passe **8**;
@@ -168,6 +171,7 @@ Em *Settings → Secrets and variables → Actions → New repository secret*:
 | `SUPABASE_PROJECT_REF` | Project ID do projeto de produção (1.3) |
 | `SUPABASE_URL` | Project URL da Supabase de produção |
 | `SUPABASE_PUBLISHABLE_KEY` | Publishable key da Supabase de produção |
+| `ANTHROPIC_API_KEY` | Opcional: chave da Anthropic para ler faturas (secção 7) |
 | `ANDROID_KEYSTORE_BASE64` | A chave de upload em base64 (comando abaixo) |
 | `ANDROID_KEYSTORE_PASSWORD` | Palavra-passe do keystore |
 | `ANDROID_KEY_ALIAS` | `upload` |
@@ -186,10 +190,10 @@ base64 -i stocklar-upload.jks | tr -d '\n'
 
 Workflows (`.github/workflows/`):
 
-- **Testes** — em cada envio para o GitHub: `flutter analyze`, `flutter test` e
-  `supabase test db`.
+- **Testes** — em cada envio para o GitHub: `flutter analyze`, `flutter test`,
+  `supabase test db` e os testes da função `ler-fatura` (`deno test`).
 - **Servidor de produção** — à mão, escrevendo APLICAR: envia as migrações para a
-  Supabase de produção.
+  Supabase de produção, publica a função `ler-fatura` e grava a chave da IA.
 - **Publicar** — à mão (*Actions → Publicar → Run workflow*, escolhendo Android, iOS ou
   ambas) ou ao enviar uma etiqueta `v*`:
 
@@ -219,3 +223,30 @@ Workflows (`.github/workflows/`):
 ## 6. Testes internos
 
 O roteiro para quem testa está em [`TESTES_INTERNOS.md`](TESTES_INTERNOS.md).
+
+## 7. Ler faturas com IA
+
+Na receção, o botão **Ler fatura** envia a fotografia ou o PDF da fatura para a função
+`ler-fatura` da Supabase, que a lê com o Claude (Anthropic) e preenche o fornecedor e as
+linhas. A chave da Anthropic fica só nos segredos das funções da Supabase: nunca vai para a
+app nem para o repositório.
+
+1. Criar uma conta em https://console.anthropic.com (é diferente da conta do claude.ai),
+   carregar crédito em *Billing* e criar uma chave em *API Keys → Create Key*. Copiar a
+   chave (só se vê uma vez).
+2. No GitHub, criar o segredo `ANTHROPIC_API_KEY` com essa chave (secção 4).
+3. Confirmar que o token `SUPABASE_ACCESS_TOKEN` pode publicar funções e gravar segredos
+   (1.2).
+4. Correr outra vez *Actions → Servidor de produção* com **APLICAR**. Publica a função e grava
+   a chave. Sem o segredo, a execução avisa ("a leitura de faturas fica desligada") e a app
+   mostra "A leitura de faturas ainda não está configurada." ao tocar em *Ler fatura*.
+
+Para trocar a chave: atualizar o segredo no GitHub e voltar a correr o workflow. Para
+desligar a leitura: apagar `ANTHROPIC_API_KEY` em *Supabase → Edge Functions → Secrets*.
+
+**Custo:** cerca de 3 a 6 cêntimos por fatura lida (imagem, catálogo de produtos e
+resposta), pago à Anthropic. Na consola pode definir-se um limite de gasto mensal.
+
+**Privacidade:** a fatura (e o nome dos produtos ativos da instituição) é enviada à
+Anthropic para ser lida; a app não guarda a imagem. A política de privacidade (P8.3) tem
+de o dizer.

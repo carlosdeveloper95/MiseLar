@@ -41,6 +41,16 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
    → Confirmação antes de gravar. No *Stock*, o Geral tem **10 kg** de arroz (6 + 4).
 2. O alerta **Abaixo do mínimo** não aparece para o arroz (10 kg ≥ 10 kg); o leite
    aparece em **A caducar**.
+3. **Ler fatura** (precisa da chave da IA, `PUBLICACAO.md` secção 7): numa receção nova,
+   *Ler fatura* → fotografar uma fatura real de um fornecedor.
+   → Fornecedor preenchido; cartão com número, data e total da fatura; cada artigo numa
+   linha, com o produto sugerido ou **a amarelo** ("Por associar"); preços **com IVA**.
+   Associe as amarelas (*Escolher produto*, escrever a quantidade) ou tire-as, confira
+   quantidades e preços e registe.
+4. Repita com **outra fatura do mesmo fornecedor** com artigos iguais: esses artigos vêm
+   agora com "Como da última vez" e as quantidades certas.
+5. Fotografar algo que **não é uma fatura** → "Não encontrei artigos neste documento. É uma
+   fatura?" e o formulário fica como estava.
 
 ## 4. Transferência com FEFO (C)
 

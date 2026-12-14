@@ -7,6 +7,7 @@ com servidor Supabase (PostgreSQL + Auth). Toda a interface está em português 
   e `lib/core` (tema, router, cliente Supabase, widgets comuns, utilitários).
 - `supabase/migrations/` — esquema, funções e políticas RLS, em migrações SQL versionadas.
 - `supabase/tests/database/` — testes pgTAP das regras de negócio e da segurança.
+- `supabase/functions/ler-fatura/` — função (Deno) que lê faturas com o Claude, com testes.
 - `test/` — testes unitários e de widget da app.
 - `DECISOES.md` — pormenores decididos durante o desenvolvimento.
 - `PUBLICACAO.md` — builds, Play Console, TestFlight e segredos do GitHub.
@@ -21,6 +22,7 @@ com servidor Supabase (PostgreSQL + Auth). Toda a interface está em português 
 | Flutter | 3.50 (estável), Dart 3.14 | app |
 | Docker (Desktop, OrbStack ou Engine) | recente | Supabase local |
 | Supabase CLI | 3.x | base de dados local, migrações, testes |
+| Deno | 2.x | testes da função `ler-fatura` |
 | Android Studio / Xcode | recente | emuladores e builds |
 
 Instalar a Supabase CLI: `brew install supabase/tap/supabase` (macOS) ou `npm install -g supabase`.
@@ -69,6 +71,21 @@ supabase stop
 ```bash
 supabase test db
 ```
+
+Testes da função que lê faturas (não chamam a IA):
+
+```bash
+cd supabase/functions/ler-fatura && deno test
+```
+
+Para experimentar a leitura de faturas localmente, pôr a chave num ficheiro fora do Git
+(`supabase/functions/.env`, com `ANTHROPIC_API_KEY=...`) e servir a função:
+
+```bash
+supabase functions serve ler-fatura --env-file supabase/functions/.env
+```
+
+Sem a chave, a app mostra "A leitura de faturas ainda não está configurada.".
 
 ### 3. App
 
@@ -172,9 +189,10 @@ dart run flutter_launcher_icons
 ### Integração contínua (GitHub Actions)
 
 - **Testes** (`.github/workflows/testes.yml`): em cada envio, `flutter analyze`,
-  `flutter test` e `supabase test db`.
+  `flutter test`, `supabase test db` e `deno test` da função `ler-fatura`.
 - **Servidor de produção** (`.github/workflows/servidor.yml`): à mão; aplica as migrações
-  no projeto Supabase de produção (sem precisar do projeto no computador).
+  no projeto Supabase de produção, publica a função `ler-fatura` e grava a chave da IA
+  (sem precisar do projeto no computador; ver `PUBLICACAO.md`, secção 7).
 - **Publicar** (`.github/workflows/publicar.yml`): à mão ou com uma etiqueta `v*`; faz os
   builds de Android e iOS e envia-os para o teste interno da Play Console e para o
   TestFlight, se os segredos estiverem configurados.
