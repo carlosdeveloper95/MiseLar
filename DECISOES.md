@@ -354,3 +354,49 @@ Decisões:
 
 - **P7.1 → sim.** O custo por pessoa é por pessoa servida; não há custo por utente e por dia.
 - **P7.2 → sim.** O alerta "Abaixo do mínimo" leva à Receção para a administração.
+
+## Fase 8 — Publicação e testes internos
+
+No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
+
+- **D8.1** A versão release de Android não tinha permissão de Internet (o Flutter só a põe
+  nas versões debug e profile): sem ela, a app instalada pela loja não falava com o
+  servidor. Acrescentada ao `AndroidManifest.xml` principal.
+- **D8.2** Identificador `pt.stocklar.stocklar` nas duas lojas (o que já estava). Ver P8.1.
+- **D8.3** Assinatura Android com chave de upload e *Play App Signing*. A chave vem de
+  `android/key.properties` ou, no GitHub, de segredos; sem ela, a release fica assinada
+  com a chave de debug (serve para testar, não para a loja).
+- **D8.4** iOS: assinatura automática gerida pela Apple com a chave da API da App Store
+  Connect (sem certificados para guardar à mão); `ITSAppUsesNonExemptEncryption = false`
+  (só HTTPS), para o TestFlight não perguntar a cada versão.
+- **D8.5** Builds e envios no **GitHub Actions** (workflow *Publicar*, à mão ou com uma
+  etiqueta `v*`): o iOS precisa de um Mac e o GitHub tem-nos. Sem os segredos de uma
+  loja, o build faz-se na mesma (para confirmar que compila) e não é enviado. O workflow
+  *Testes* corre `flutter analyze`, `flutter test` e `supabase test db` em cada envio.
+- **D8.6** O número de compilação é o número da execução do workflow (cresce sempre); o
+  nome da versão vem do `pubspec.yaml` e fica `0.1.0` nos testes internos.
+- **D8.7** Ícone provisório (acompanha o nome provisório): caixa branca com etiqueta
+  amarela sobre azul-cobalto, as cores da app; com fundo adaptativo em Android.
+- **D8.8** A versão aparece no fundo das Definições ("StockLar · Versão 0.1.0 (12)"), para
+  quem testa dizer em que versão viu um problema.
+- **D8.9** Faixas de teste: **teste interno** da Play Console (até 100 contas Google, sem
+  revisão da Google) e **testadores internos** do TestFlight (pessoas da equipa da App
+  Store Connect, sem revisão da Apple). O roteiro de testes segue os critérios de aceitação.
+
+### Perguntas em aberto
+
+- **P8.1** O identificador da app nas lojas (`pt.stocklar.stocklar`) **não se pode mudar**
+  depois do primeiro envio, e o nome "StockLar" é provisório. Fica este, ou prefere outro
+  (por exemplo com o domínio da instituição, `pt.<dominio>.stocklar`) antes do primeiro envio?
+- **P8.2** A Google e a Apple exigem, para **publicar** (não para os testes internos), que
+  quem cria conta na app a possa **apagar dentro da app** (e, na Google, também por um
+  link na web). A especificação não fala disto. Proposta: em *Definições → A minha conta*,
+  "Apagar a minha conta", com confirmação; recusa se a pessoa for a única administradora
+  de uma instituição com outras pessoas; os movimentos ficam (são registos da instituição)
+  com o nome apagado. Faço-o antes da publicação?
+- **P8.3** As duas lojas pedem um **URL de política de privacidade**. Quem a escreve e onde
+  fica (site da instituição)? Posso preparar um rascunho com o que a app recolhe (email,
+  nome, dados de stock da instituição, servidor na UE) para ser revisto.
+- **P8.4** Os envios precisam das contas pagas e dos segredos da secção 4 do
+  `PUBLICACAO.md` (contas Google Play e Apple Developer, de preferência em nome da
+  instituição). Quem as cria?

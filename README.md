@@ -9,6 +9,9 @@ com servidor Supabase (PostgreSQL + Auth). Toda a interface está em português 
 - `supabase/tests/database/` — testes pgTAP das regras de negócio e da segurança.
 - `test/` — testes unitários e de widget da app.
 - `DECISOES.md` — pormenores decididos durante o desenvolvimento.
+- `PUBLICACAO.md` — builds, Play Console, TestFlight e segredos do GitHub.
+- `TESTES_INTERNOS.md` — roteiro para quem testa nos telemóveis.
+- `.github/workflows/` e `scripts/ci/` — testes e publicação automáticos.
 
 ## Requisitos
 
@@ -135,12 +138,40 @@ supabase db push
 
 ## Builds
 
-(Detalhados na fase 8.)
+Precisam de `ambiente/producao.json` (modelo em `ambiente/producao.exemplo.json`). O guia
+completo (chaves, Play Console, TestFlight, segredos do GitHub) está em
+[`PUBLICACAO.md`](PUBLICACAO.md); o roteiro para quem testa em
+[`TESTES_INTERNOS.md`](TESTES_INTERNOS.md).
+
+Android (App Bundle para a Play Store; assinado com `android/key.properties`):
 
 ```bash
 flutter build appbundle --release --dart-define-from-file=ambiente/producao.json
 ```
 
+Android (APK para instalar à mão num telemóvel):
+
 ```bash
-flutter build ipa --release --dart-define-from-file=ambiente/producao.json
+flutter build apk --release --dart-define-from-file=ambiente/producao.json
 ```
+
+iOS (num Mac com Xcode; o `.ipa` envia-se com a app Transporter):
+
+```bash
+flutter build ipa --release --dart-define-from-file=ambiente/producao.json --export-options-plist=ios/ExportOptions.plist
+```
+
+Mudar o ícone: substituir `assets/icone/icone.png` (1024×1024) e
+`assets/icone/primeiro_plano.png` (ícone adaptativo de Android) e correr:
+
+```bash
+dart run flutter_launcher_icons
+```
+
+### Integração contínua (GitHub Actions)
+
+- **Testes** (`.github/workflows/testes.yml`): em cada envio, `flutter analyze`,
+  `flutter test` e `supabase test db`.
+- **Publicar** (`.github/workflows/publicar.yml`): à mão ou com uma etiqueta `v*`; faz os
+  builds de Android e iOS e envia-os para o teste interno da Play Console e para o
+  TestFlight, se os segredos estiverem configurados.

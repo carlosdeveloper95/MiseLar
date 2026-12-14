@@ -1,0 +1,187 @@
+# Publicação: builds e testes internos
+
+Como pôr o StockLar nas mãos de quem testa, em Android (Play Console, **teste interno**)
+e em iOS (**TestFlight**). A maior parte faz-se **uma vez**; depois, cada versão nova é
+só correr o workflow **Publicar** no GitHub.
+
+| | Uma vez | Em cada versão |
+|---|---|---|
+| Servidor | Projeto Supabase de produção (secção 1) | `supabase db push` se houver migrações novas |
+| Android | Chave de upload, app na Play Console, 1.º envio à mão (secção 2) | Workflow Publicar |
+| iOS | Conta Apple Developer, app na App Store Connect, chave da API (secção 3) | Workflow Publicar |
+| GitHub | Segredos (secção 4) | — |
+
+Identificador da app nas duas lojas: **`pt.stocklar.stocklar`**. Não se pode mudar depois
+do primeiro envio (ver pergunta P8.1 em `DECISOES.md`).
+
+---
+
+## 1. Servidor de produção (Supabase)
+
+1. Seguir a secção *Projeto Supabase alojado (produção)* do `README.md` (criar o projeto
+   na UE, `supabase link`, `supabase db push`, palavra-passe com 8 caracteres no mínimo).
+2. **Emails de confirmação.** O serviço de email que vem com a Supabase só envia para os
+   emails da equipa do projeto Supabase e tem um limite muito baixo por hora. Para quem
+   testa conseguir criar conta, configure um SMTP próprio em *Authentication → Emails →
+   SMTP Settings* (por exemplo Brevo, Resend, Mailgun ou o email da instituição).
+3. Em *Authentication → URL Configuration*, ponha em **Site URL** o site da instituição
+   (é para onde vai quem toca no link de confirmação; a conta fica confirmada na mesma e
+   a pessoa entra na app).
+4. Copiar o **Project URL** e a **publishable key** (*Project Settings → API Keys*): vão
+   para os segredos do GitHub (secção 4) e, para builds à mão, para
+   `ambiente/producao.json` (modelo em `ambiente/producao.exemplo.json`).
+
+## 2. Android — Play Console
+
+### 2.1 Chave de upload (uma vez)
+
+A Play Store guarda a chave final da app (*Play App Signing*); nós só assinamos com uma
+**chave de upload**. Criá-la uma vez e guardá-la num sítio seguro (gestor de palavras-passe):
+se se perder, pede-se outra à Google, mas demora.
+
+```bash
+keytool -genkeypair -v -keystore stocklar-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+```
+
+Para builds no próprio computador, copiar `android/key.properties.exemplo` para
+`android/key.properties` (não vai para o git) e preencher. Sem esse ficheiro, a versão
+release é assinada com a chave de debug, o que serve para testar mas não para a loja.
+
+```bash
+flutter build appbundle --release --dart-define-from-file=ambiente/producao.json
+```
+
+O ficheiro fica em `build/app/outputs/bundle/release/app-release.aab`.
+
+### 2.2 App na Play Console (uma vez)
+
+1. Conta de programador Google Play (https://play.google.com/console), paga uma vez.
+   Contas pessoais criadas recentemente têm de fazer um teste fechado com 12 pessoas
+   durante 14 dias antes de publicar em produção; o **teste interno** não tem essa regra.
+   Uma conta de **organização** (a IPSS, com número de contribuinte/D-U-N-S) não tem.
+2. *Criar app*: nome **StockLar**, idioma predefinido **Português (Portugal) – pt-PT**,
+   app gratuita.
+3. *Testar e lançar → Testes → Teste interno*:
+   - *Testadores*: criar uma lista de emails (contas Google de quem testa, até 100).
+   - *Criar nova versão*: aceitar a **Assinatura de apps do Google Play** e enviar o
+     primeiro `app-release.aab` **à mão** (a Google só aceita envios automáticos depois
+     de a app ter um primeiro envio). O AAB do workflow Publicar serve: está nos
+     *Artifacts* da execução.
+   - Copiar o **link de adesão** e enviá-lo a quem testa: abrem-no no telemóvel, aceitam
+     e instalam pela Play Store.
+4. Declarações pedidas em *Painel → Configurar a app* antes do primeiro lançamento:
+   - **Acesso à app**: há partes que precisam de conta. Dar um email e palavra-passe de
+     uma conta de demonstração (criar uma instituição "Demonstração" na produção).
+   - **Anúncios**: não tem.
+   - **Classificação de conteúdo**: questionário (app de utilidade, sem conteúdo sensível).
+   - **Público-alvo**: maiores de 18.
+   - **Segurança dos dados**: recolhe email e nome (conta), dados guardados no servidor
+     Supabase na UE, transmitidos com encriptação, não partilhados com terceiros, não
+     usados para publicidade. A pessoa pode pedir para apagar a conta (ver P8.2).
+   - **Política de privacidade**: URL público (ver P8.3).
+
+### 2.3 Envio automático (uma vez)
+
+Para o workflow enviar sozinho para o teste interno:
+
+1. Google Cloud Console → projeto novo → ativar a **Google Play Android Developer API**.
+2. *IAM → Contas de serviço* → criar uma conta → *Chaves → Adicionar chave → JSON*.
+   Guardar o ficheiro.
+3. Play Console → *Utilizadores e autorizações → Convidar utilizadores* → o email da conta
+   de serviço, com acesso à app StockLar e a permissão **Lançar para faixas de teste**.
+4. O conteúdo do JSON vai para o segredo `PLAY_SERVICE_ACCOUNT_JSON`.
+
+Enquanto a app nunca tiver sido revista pela Google, a API só aceita versões em rascunho:
+nesse caso crie a variável `PLAY_ESTADO_ENVIO` = `draft` (*Settings → Secrets and
+variables → Actions → Variables*) e lance a versão na Play Console; depois apague-a.
+
+## 3. iOS — TestFlight
+
+1. **Apple Developer Program** (https://developer.apple.com/programs/), pago por ano.
+   Para uma IPSS, inscrever como **organização** (precisa de número D-U-N-S) para a app
+   aparecer com o nome da instituição.
+2. *Certificates, Identifiers & Profiles → Identifiers*: novo **App ID**
+   `pt.stocklar.stocklar` (sem capacidades extra).
+3. **App Store Connect** (https://appstoreconnect.apple.com) → *Apps → +*: plataforma iOS,
+   nome **StockLar**, idioma principal **Português (Portugal)**, o App ID acima, SKU
+   `stocklar`.
+4. **Chave da API**: *Users and Access → Integrations → App Store Connect API → Team Keys →
+   +*, com a função **Admin** (precisa dela para a Apple criar sozinha os certificados de
+   distribuição na nuvem). Descarregar o `AuthKey_XXXX.p8` (só se pode descarregar uma vez)
+   e anotar o **Key ID** e o **Issuer ID**.
+5. O **Team ID** está em https://developer.apple.com/account → *Membership details*.
+6. **Testadores internos**: *TestFlight → Internal Testing → +* → um grupo com as pessoas
+   da equipa da App Store Connect (até 100; cada uma tem de ser utilizadora em *Users and
+   Access*). Instalam a app **TestFlight** no iPhone e aceitam o convite por email.
+   Testadores **externos** (sem conta na App Store Connect) precisam de uma revisão
+   rápida da Apple a cada versão e da conta de demonstração do ponto 2.2.4.
+
+A pergunta sobre criptografia já está respondida no `Info.plist`
+(`ITSAppUsesNonExemptEncryption = false`: a app só usa HTTPS).
+
+Num Mac, sem o workflow:
+
+```bash
+flutter build ipa --release --dart-define-from-file=ambiente/producao.json --export-options-plist=ios/ExportOptions.plist
+```
+
+Depois envia-se o `.ipa` de `build/ios/ipa/` com a app **Transporter** (Mac App Store).
+O Xcode tem de ter a conta da equipa (*Settings → Accounts*).
+
+## 4. GitHub — segredos e workflows
+
+Em *Settings → Secrets and variables → Actions → New repository secret*:
+
+| Segredo | O que é |
+|---|---|
+| `SUPABASE_URL` | Project URL da Supabase de produção |
+| `SUPABASE_PUBLISHABLE_KEY` | Publishable key da Supabase de produção |
+| `ANDROID_KEYSTORE_BASE64` | A chave de upload em base64 (comando abaixo) |
+| `ANDROID_KEYSTORE_PASSWORD` | Palavra-passe do keystore |
+| `ANDROID_KEY_ALIAS` | `upload` |
+| `ANDROID_KEY_PASSWORD` | Palavra-passe da chave |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Conteúdo do JSON da conta de serviço (2.3) |
+| `APPLE_TEAM_ID` | Team ID (3.5) |
+| `APP_STORE_CONNECT_KEY_ID` | Key ID (3.4) |
+| `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID (3.4) |
+| `APP_STORE_CONNECT_KEY_P8` | Conteúdo do ficheiro `AuthKey_XXXX.p8` |
+
+Converter a chave de upload para base64 (macOS e Linux):
+
+```bash
+base64 -i stocklar-upload.jks | tr -d '\n'
+```
+
+Workflows (`.github/workflows/`):
+
+- **Testes** — em cada envio para o GitHub: `flutter analyze`, `flutter test` e
+  `supabase test db`.
+- **Publicar** — à mão (*Actions → Publicar → Run workflow*, escolhendo Android, iOS ou
+  ambas) ou ao enviar uma etiqueta `v*`:
+
+  ```bash
+  git tag v0.1.0
+  ```
+
+  ```bash
+  git push origin v0.1.0
+  ```
+
+  Faz o AAB e o APK de Android (ficam nos *Artifacts* da execução durante 30 dias) e
+  envia o AAB para o teste interno; arquiva, assina e envia a app iOS para o TestFlight
+  (aparece depois de a Apple a processar, 10 a 30 minutos). Sem os segredos de uma loja,
+  faz o build na mesma para confirmar que compila, mas não envia.
+
+## 5. Versões
+
+- O **nome da versão** (ex.: `0.1.0`) está em `pubspec.yaml` (`version: 0.1.0+1`).
+  Mudá-lo quando a versão tiver novidades para quem testa.
+- O **número de compilação** é o número da execução do workflow Publicar: cresce sempre,
+  como as lojas exigem.
+- Quem testa vê os dois no fundo das **Definições** ("StockLar · Versão 0.1.0 (12)").
+- Antes de publicar uma versão com migrações novas, aplicá-las na produção:
+  `supabase db push`.
+
+## 6. Testes internos
+
+O roteiro para quem testa está em [`TESTES_INTERNOS.md`](TESTES_INTERNOS.md).
