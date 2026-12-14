@@ -51,7 +51,14 @@ jobs:
         with:
           version: 3.6.0
       - name: Migrações que vão ser aplicadas
-        run: supabase db push --remote="$SUPABASE_PROJECT_REF" --skip-vault --dry-run
+        run: |
+          set +e
+          supabase db push --remote="$SUPABASE_PROJECT_REF" --skip-vault --dry-run 2>&1 | tee saida.txt
+          estado=${PIPESTATUS[0]}
+          if grep -q "Missing required permission" saida.txt; then
+            echo "::error::O token SUPABASE_ACCESS_TOKEN não tem permissão para escrever na base de dados. Gere um token novo com escrita na base de dados e nas migrações (PUBLICACAO.md, secção 1, passo 2)."
+          fi
+          exit $estado
       - name: Aplicar
         run: supabase db push --remote="$SUPABASE_PROJECT_REF" --skip-vault
       - name: Estado final

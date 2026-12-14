@@ -24,6 +24,10 @@ Tudo pelo browser, sem precisar do projeto no computador:
    *Central EU (Frankfurt)*). Guardar a palavra-passe da base de dados que lá se escolhe.
 2. Criar um **token de acesso**: avatar (canto superior direito) → *Account preferences →
    Access Tokens → Generate new token*. Copiar o token (só se vê uma vez).
+   **Permissões do token:** tem de poder **escrever na base de dados** (e nas migrações), pelo
+   menos neste projeto. Um token só de leitura falha no passo 4 com
+   `Missing required permission(s): database_write`. Nesse caso, gerar um token novo com
+   essas permissões e substituir o segredo `SUPABASE_ACCESS_TOKEN`.
 3. No GitHub, criar os segredos `SUPABASE_ACCESS_TOKEN` (o token) e `SUPABASE_PROJECT_REF`
    (*Project Settings → General → Project ID* na Supabase) — ver secção 4.
 4. GitHub → *Actions → Servidor de produção → Run workflow*, escrever **APLICAR** e
