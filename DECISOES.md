@@ -396,6 +396,10 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
   `utilizadores` (o gatilho ainda não existia) e a app ficava em "Não foi possível
   carregar". A migração `20261214200000_utilizadores_em_falta` cria as linhas que faltam,
   sem mexer nas que já existem. Pode correr mais do que uma vez.
+- **D8.14** Versão **web** no GitHub Pages (workflow *Versão web*, à mão) para quem tem
+  iPhone testar sem conta da Apple. Ligada à mesma Supabase de produção. Os ficheiros do
+  motor gráfico vão com o site (`--no-web-resources-cdn`), sem depender de outro servidor.
+  O endereço é público; quem não tem conta só vê o ecrã de entrada.
 
 ### Perguntas em aberto
 

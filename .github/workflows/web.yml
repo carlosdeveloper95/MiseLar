@@ -1,0 +1,71 @@
+# Versão web para testar no browser (por exemplo no iPhone, sem TestFlight).
+# Publica no GitHub Pages: https://<utilizador>.github.io/<repositório>/
+#
+# Corre à mão: Actions → Versão web → Run workflow.
+# Uma vez só, antes da 1.ª execução: Settings → Pages → Source: GitHub Actions.
+# Usa os mesmos segredos da app: SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (PUBLICACAO.md, secção 4).
+name: Versão web
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: versao-web
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.50.3
+  NUMERO: ${{ github.run_number }}
+
+jobs:
+  build:
+    name: Compilar a versão web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Configuração de produção
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          bash scripts/ci/configurar_ambiente.sh
+          if [ "$TEM_PRODUCAO" != "1" ]; then
+            echo "::error::Faltam os segredos SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY (PUBLICACAO.md, secção 4)."; exit 1
+          fi
+      - run: flutter pub get
+      - name: Build
+        run: |
+          flutter build web --release --no-web-resources-cdn --build-number="$NUMERO" \
+            --base-href "/${{ github.event.repository.name }}/" \
+            --dart-define-from-file=ambiente/producao.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  publicar:
+    name: Publicar no GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publicacao.outputs.page_url }}
+    steps:
+      - id: publicacao
+        uses: actions/deploy-pages@v4
+      - name: Endereço
+        run: |
+          echo "### Versão web publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ steps.publicacao.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Versão web: ${{ steps.publicacao.outputs.page_url }}"

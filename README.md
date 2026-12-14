@@ -193,6 +193,8 @@ dart run flutter_launcher_icons
 - **Servidor de produção** (`.github/workflows/servidor.yml`): à mão; aplica as migrações
   no projeto Supabase de produção, publica a função `ler-fatura` e grava a chave da IA
   (sem precisar do projeto no computador; ver `PUBLICACAO.md`, secção 7).
+- **Versão web** (`.github/workflows/web.yml`): à mão; publica a app no GitHub Pages
+  para testar no browser, por exemplo no iPhone sem TestFlight (`PUBLICACAO.md`, secção 8).
 - **Publicar** (`.github/workflows/publicar.yml`): à mão ou com uma etiqueta `v*`; faz os
   builds de Android e iOS e envia-os para o teste interno da Play Console e para o
   TestFlight, se os segredos estiverem configurados.

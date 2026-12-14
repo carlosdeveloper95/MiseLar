@@ -209,6 +209,7 @@ Workflows (`.github/workflows/`):
   envia o AAB para o teste interno; arquiva, assina e envia a app iOS para o TestFlight
   (aparece depois de a Apple a processar, 10 a 30 minutos). Sem os segredos de uma loja,
   faz o build na mesma para confirmar que compila, mas não envia.
+- **Versão web** — à mão: publica a app no GitHub Pages para testar no browser (secção 8).
 
 ## 5. Versões
 
@@ -253,3 +254,26 @@ resposta), pago à Anthropic. Na consola pode definir-se um limite de gasto mens
 **Privacidade:** a fatura (e o nome dos produtos ativos da instituição) é enviada à
 Anthropic para ser lida; a app não guarda a imagem. A política de privacidade (P8.3) tem
 de o dizer.
+
+## 8. Versão web (testar no iPhone sem TestFlight)
+
+A mesma app, no browser, ligada à Supabase de produção. Serve para quem tem iPhone testar
+enquanto não há conta da Apple (secção 3), e também abre num computador.
+
+1. Uma vez só: no GitHub, *Settings → Pages → Build and deployment → Source:*
+   **GitHub Actions**.
+2. *Actions → Versão web → Run workflow* (uns 5 minutos). No fim, o endereço aparece no
+   resumo da execução: `https://<utilizador>.github.io/<repositório>/`.
+3. No iPhone, abrir o endereço no **Safari** → botão Partilhar → **Adicionar ao ecrã
+   principal**. Fica com o ícone do StockLar e abre em ecrã inteiro, como uma app.
+4. Entrar com a mesma conta da app. Os dados são os mesmos (o servidor é o mesmo).
+
+Voltar a correr o workflow sempre que houver uma versão nova (quem já tem o site aberto
+vê a nova ao recarregar). Diferenças para a app instalada: abre um pouco mais devagar da
+primeira vez e não envia notificações. Em *Ler fatura*, "Tirar fotografia" e "Escolher
+fotografia" abrem a câmara ou a galeria do iPhone.
+
+**Atenção:** o endereço é público. Qualquer pessoa que o conheça pode criar uma conta (como
+na app), mas só vê os dados da sua própria instituição. Como a leitura de faturas é paga,
+defina um limite de gasto mensal na consola da Anthropic (*Billing → Limits*).
+
