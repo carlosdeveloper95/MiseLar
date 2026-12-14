@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/rotas.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/utils/datas.dart';
+import '../../../core/widgets/atalho.dart';
 import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
 import '../../instituicoes/presentation/sessao_provider.dart';
 
-/// Ecrã inicial. Na fase 7 passa a mostrar os alertas de validade e de stock;
-/// as fases seguintes acrescentam as ações (receber, transferir, servir…).
+/// Ecrã inicial: atalhos para as tarefas e, na fase 7, os alertas de
+/// validade e de stock.
 class EcraInicio extends ConsumerWidget {
   const EcraInicio({super.key});
 
@@ -60,6 +61,23 @@ class EcraInicio extends ConsumerWidget {
                           ),
                         ],
                       ),
+                    ),
+                    const TituloSecao('Catálogo'),
+                    GrelhaAtalhos(
+                      atalhos: [
+                        Atalho(
+                          icone: Icons.inventory_2_outlined,
+                          titulo: 'Produtos',
+                          subtitulo: 'Embalagens e alergénios',
+                          aoTocar: () => context.push(Rotas.produtos),
+                        ),
+                        Atalho(
+                          icone: Icons.warehouse_outlined,
+                          titulo: 'Armazéns',
+                          subtitulo: 'Onde se guarda o stock',
+                          aoTocar: () => context.push(Rotas.armazens),
+                        ),
+                      ],
                     ),
                     const TituloSecao('Alertas'),
                     const Card(

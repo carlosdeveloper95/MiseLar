@@ -51,3 +51,13 @@ String formatarDecimal(Decimal valor, {int casas = 3, bool fixas = false}) {
 
 /// Valor em euros com duas casas: `12,50 €`.
 String formatarEuros(Decimal valor) => '${formatarDecimal(valor, casas: 2, fixas: true)}$espacoFino€';
+
+/// Lê um `numeric` vindo da API. Pedimos sempre os `numeric` como texto
+/// (`coluna::text`) para não passarem por `double`.
+Decimal? decimalDeJson(Object? valor) => switch (valor) {
+      null => null,
+      final String s => Decimal.parse(s),
+      final int i => Decimal.fromInt(i),
+      final num n => Decimal.parse(n.toString()),
+      _ => throw FormatException('Número inválido: $valor'),
+    };

@@ -24,7 +24,7 @@ class RepositorioInstituicoes {
     final dados = await _cliente.from('utilizadores').select('email, nome').eq('id', utilizador.id).single();
     final atualId = await _cliente.rpc<dynamic>('instituicao_atual') as String?;
     final perfil = await _cliente.rpc<dynamic>('perfil_atual') as String?;
-    final linhas = await _cliente.from('instituicoes').select('id, nome, dias_alerta_validade').order('nome');
+    final linhas = await _cliente.from('instituicoes').select(Instituicao.colunas).order('nome');
     final instituicoes = linhas.map(Instituicao.deMapa).toList();
 
     Instituicao? atual;

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/armazens/presentation/ecra_armazens.dart';
 import '../../features/autenticacao/presentation/ecra_criar_conta.dart';
 import '../../features/autenticacao/presentation/ecra_entrar.dart';
 import '../../features/inicio/presentation/ecra_inicio.dart';
@@ -11,6 +12,8 @@ import '../../features/instituicoes/presentation/ecra_bem_vindo.dart';
 import '../../features/instituicoes/presentation/ecra_definicoes.dart';
 import '../../features/instituicoes/presentation/ecra_equipa.dart';
 import '../../features/instituicoes/presentation/sessao_provider.dart';
+import '../../features/produtos/presentation/ecra_produto.dart';
+import '../../features/produtos/presentation/ecra_produtos.dart';
 import '../supabase/supabase_providers.dart';
 import 'rotas.dart';
 
@@ -62,7 +65,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'definicoes',
             builder: (_, _) => const EcraDefinicoes(),
-            routes: [GoRoute(path: 'equipa', builder: (_, _) => const EcraEquipa())],
+            routes: [
+              GoRoute(path: 'equipa', builder: (_, _) => const EcraEquipa()),
+              GoRoute(path: 'armazens', builder: (_, _) => const EcraArmazens()),
+            ],
+          ),
+          GoRoute(
+            path: 'produtos',
+            builder: (_, _) => const EcraProdutos(),
+            routes: [
+              GoRoute(path: 'novo', builder: (_, _) => const EcraProduto()),
+              GoRoute(path: ':id', builder: (_, estado) => EcraProduto(produtoId: estado.pathParameters['id'])),
+            ],
           ),
         ],
       ),

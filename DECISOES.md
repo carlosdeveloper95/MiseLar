@@ -41,9 +41,9 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
 - **D1.11** Convidar = criar uma linha em `convites` (email + perfil). Quando alguém entra
   na app com esse email **confirmado**, a função `aceitar_convites()` torna-o membro e apaga o
   convite. A app chama-a sempre que carrega a sessão.
-  **Não se envia email** de convite nesta versão: a administração avisa a pessoa
+  **Não se envia email** de convite por agora (confirmado): a administração avisa a pessoa
   ("instala a app e cria conta com este email"). Enviar o email automaticamente exige
-  uma Edge Function com a chave de serviço **(por confirmar se é preciso na v1)**.
+  uma Edge Function com a chave de serviço.
 - **D1.12** Só se aceitam convites com email confirmado, para que ninguém crie conta com o
   email de outra pessoa e fique com o acesso dela. No projeto alojado a confirmação de email
   tem de estar ligada; localmente está desligada (o Supabase local confirma logo).
@@ -81,3 +81,49 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
   "tudo bem". Letra Atkinson Hyperlegible Next (incluída na app, licença OFL), desenhada para
   leitura fácil. Botões com 56 px de altura.
 - **D1.21** Só tema claro na v1.
+
+## Fase 2 — Armazéns, produtos, embalagens e alergénios
+
+### Armazéns
+
+- **D2.1** Armazéns não se apagam: desativam-se (e podem ser reativados). O nome é único na
+  instituição, sem distinguir maiúsculas.
+- **D2.2** "Primeiro armazém ativo" (regra quando falta um predefinido) = o mais antigo
+  (data de criação; em empate, por nome). É calculado no servidor por `armazens_predefinidos()`.
+- **D2.3** Desativar um armazém predefinido limpa essa escolha; passa a valer a regra do
+  primeiro armazém ativo. Não se pode escolher um armazém desativado como predefinido.
+- **D2.4** Quando os dois predefinidos estão escolhidos, têm de ser armazéns diferentes
+  (uma transferência não pode ter origem igual ao destino). Se só houver um armazém ativo,
+  a regra do primeiro ativo dá o mesmo nos dois; o ecrã de transferência avisa.
+- **D2.5** Os armazéns e os predefinidos estão em Definições → Armazéns (com atalho no Início).
+  A cozinha vê-os; só a administração altera.
+- **D2.6** Instituições criadas antes desta migração receberam também "Armazém Geral" e
+  "Cozinha" como predefinidos.
+
+### Produtos
+
+- **D2.7** Categoria é texto livre e opcional, com sugestões das categorias já usadas na
+  instituição (não há uma lista de categorias para gerir). Produtos sem categoria aparecem
+  em "Sem categoria", no fim da lista.
+- **D2.8** O nome do produto é único na instituição, sem distinguir maiúsculas.
+- **D2.9** Produto e embalagens guardam-se juntos pela função `guardar_produto`, numa só
+  transação. A API só deixa ler as tabelas `produtos` e `embalagens`; escrever, só pelas
+  funções, que exigem o perfil `administracao`.
+- **D2.10** Produtos não se apagam: desativam-se. Desativados não aparecem na lista
+  (há um filtro "Mostrar desativados") e não vão aparecer para escolher nas receções e pratos.
+- **D2.11** Embalagens não se apagam: tirá-las da lista do produto desativa-as (as receções
+  antigas continuam a referi-las). Voltar a pôr a mesma designação reativa a embalagem.
+  A designação é única dentro do produto.
+- **D2.12** Alergénios guardam-se no próprio produto (lista do enum `alergenio`), sempre pela
+  ordem do regulamento e sem repetições.
+- **D2.13** Os valores `numeric` são pedidos à API como texto (`coluna::text`) e lidos para
+  `Decimal`, para nunca passarem por `double`.
+
+### Por decidir na fase 3
+
+- **D2.14** Proponho **bloquear a mudança de unidade base** de um produto que já tenha
+  movimentos (os fatores e o stock deixariam de fazer sentido) **(por confirmar)**.
+- **D2.15** Proponho que a receção ofereça sempre, além das embalagens, a própria unidade
+  base ("kg avulso"), para registar produto a granel **(por confirmar)**.
+- **D2.16** Desativar um armazém que ainda tem stock: proponho **não deixar**, com a mensagem
+  "Transfira ou acerte o stock antes de desativar" **(por confirmar)**.

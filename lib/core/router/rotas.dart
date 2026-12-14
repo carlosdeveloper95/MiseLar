@@ -7,10 +7,14 @@ abstract final class Rotas {
   static const inicio = '/';
   static const definicoes = '/definicoes';
   static const equipa = '/definicoes/equipa';
+  static const armazens = '/definicoes/armazens';
+  static const produtos = '/produtos';
+  static const produtoNovo = '/produtos/novo';
+  static String produto(String id) => '/produtos/$id';
 
   /// Rotas que se podem ver sem sessão iniciada.
   static const publicas = {entrar, criarConta};
 
   /// Rotas só para o perfil administracao (o servidor também o impõe).
-  static const soAdministracao = {equipa};
+  static const soAdministracao = {equipa, produtoNovo};
 }

@@ -34,6 +34,20 @@ class EcraDefinicoes extends ConsumerWidget {
                   sessao.eAdministracao
                       ? _FormularioInstituicao(sessao: sessao)
                       : _ResumoInstituicao(sessao: sessao),
+                  const TituloSecao('Armazéns'),
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.warehouse_outlined),
+                      title: const Text('Armazéns'),
+                      subtitle: Text(
+                        sessao.eAdministracao
+                            ? 'Criar, mudar o nome, desativar e escolher os predefinidos.'
+                            : 'Ver os armazéns e os predefinidos.',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(Rotas.armazens),
+                    ),
+                  ),
                   if (sessao.eAdministracao) ...[
                     const TituloSecao('Equipa'),
                     Card(
