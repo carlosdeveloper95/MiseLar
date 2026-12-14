@@ -1,6 +1,6 @@
 # Gerir utilizadores — desenho
 
-Data: 2026-12-14. Estado: para aprovação.
+Data: 2026-12-14. Estado: aprovado (2026-12-14).
 
 ## Intenção
 
@@ -66,6 +66,11 @@ O objetivo é que cada pessoa tenha só o acesso que o seu trabalho pede, que ju
   instituição ficam só da Administração.
 - Partilhar convite, código para recuperar a palavra-passe, A minha conta com apagar
   conta, e último acesso — propostos e aceites.
+- **Quem sai continua com o nome no histórico** (2026-12-14). Hoje quem é removido
+  deixa de aparecer pelo nome em movimentos, receções, transferências e refeições (a
+  política `utilizadores_ver` só mostra membros atuais). Passa a mostrar-se o **nome** de
+  quem registou algo na instituição, mesmo que já não seja membro — **nunca o email**. Quem
+  apagou a conta aparece como "Conta apagada". Recusada: mostrar só "Antigo membro".
 - **P8.2** fica respondida: "Apagar a minha conta" em *Definições → A minha conta*, com
   confirmação; recusada se a pessoa for a única administradora de uma instituição onde
   há mais gente; os movimentos ficam com o nome apagado.
@@ -112,6 +117,13 @@ de Administração para Cozinha a pessoa fica sem extras até alguém os ligar.
     preços já se veem no ecrã Custos. O que se restringe no servidor é **escrever**
     (registar, associar artigos, criar produto, anular). O ecrã Receções só aparece a quem
     pode receber. *(Decisão do desenho: os preços não são segredo para a Cozinha.)*
+- **Nomes no histórico**: o servidor passa a dar o nome (e se a conta foi apagada) de
+  qualquer pessoa que tenha registos na instituição atual, sem o email — por exemplo uma
+  view só com `id`, `nome` e `apagada`, que o PostgREST consiga embutir a partir das FKs
+  existentes. A tabela `utilizadores` e a sua política ficam como estão (as versões
+  instaladas pedem `utilizadores(nome, email)` e continuam a funcionar, só sem o nome de
+  quem saiu). A app nova usa essa via no histórico e mostra "Conta apagada" quando é o
+  caso. O pgTAP prova que o email de quem saiu não se lê por nenhuma via.
 - Nova função para a administração mudar perfil e extras de um membro de uma vez (por
   exemplo `alterar_membro(p_utilizador_id, p_perfil, p_receber, p_pratos_menus)`), com a
   mesma regra de "fica sempre uma pessoa da Administração". `alterar_perfil_membro` mantém-se
