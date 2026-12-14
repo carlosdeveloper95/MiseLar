@@ -146,13 +146,13 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
 ### Receção e lotes
 
 - **D3.6** A receção é só do perfil `administracao`, como diz a especificação (a lista da
-  cozinha não a inclui). A cozinha não vê o atalho nem o histórico de receções.
+  cozinha não a inclui). A cozinha não vê o atalho nem o histórico de receções. **(confirmado)**
 - **D3.7** Cada linha da receção cria **o seu próprio lote**, mesmo que o código seja igual ao
-  de outro lote (os códigos dos fornecedores repetem-se). O lote guarda validade e preço.
+  de outro lote (os códigos dos fornecedores repetem-se). O lote guarda validade e preço. **(confirmado)**
 - **D3.8** Sem código de lote, a app cria um: `L` + data da receção `AAMMDD` + `-` + número
   sequencial do dia (ex.: `L261214-001`).
 - **D3.9** Pode receber-se produto já fora de validade (o ecrã avisa a amarelo/vermelho e a
-  confirmação diz "já passou"); não se bloqueia porque pode ser para registar e abater logo.
+  confirmação diz "já passou"); não se bloqueia porque pode ser para registar e abater logo. **(confirmado)**
 - **D3.10** O preço é **por embalagem** (ou por unidade base, a granel) e é opcional
   (donativos). O preço unitário do lote = preço ÷ fator, guardado com 6 casas decimais.
   As quantidades em unidade base guardam-se com 4 casas.
@@ -168,7 +168,7 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
 - **D3.13** Só anula quem pode registar esse tipo de documento (receção → administração).
   Uma anulação não se anula: regista-se de novo o documento.
 - **D3.14** Não se anula uma receção se parte desse stock já foi usada ou mudou de armazém
-  (o lote ficaria negativo). A mensagem explica isso.
+  (o lote ficaria negativo). A mensagem explica isso. **(confirmado)**
 
 ### Consulta de stock
 
@@ -183,3 +183,37 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
   as listas passaram a pedir `ascending: true` explicitamente (afetava armazéns e produtos).
 - **D3.18** Os testes pgTAP usam emails do domínio reservado `teste.invalid`, para não
   colidirem com contas criadas à mão na base local (os testes correm sem `db reset`).
+
+## Fase 4 — Transferências entre armazéns (FEFO)
+
+No início da fase 4 ficaram confirmadas D3.6 (receção só da administração), D3.7 (cada linha
+de receção é um lote), D3.9 (aceitar produto fora de validade, com aviso) e D3.14 (não anular
+se o stock já foi usado).
+
+- **D4.1** Transferem a administração e a cozinha (como na especificação). Por omissão, a
+  origem é o armazém de receção e o destino o armazém de destino das transferências; há um
+  botão para trocar os dois. Origem e destino têm de ser diferentes e estar ativos.
+- **D4.2** Os lotes saem **sempre por FEFO**, sem escolha manual de lote: validade mais próxima
+  primeiro, lotes sem validade no fim; em empate, o lote que entrou primeiro (e depois o código).
+- **D4.3** Só contam lotes com stock positivo. As faltas por acertar (stock negativo sem lote)
+  não entram no "disponível".
+- **D4.4** Se a origem não tiver stock que chegue, a transferência é **recusada inteira**
+  (nada fica gravado), com a mensagem "Não há stock suficiente de "Arroz" em Armazém Geral:
+  há 1 kg e pediu 2 kg." Não se transfere stock que o sistema não tem; acerta-se primeiro com
+  uma contagem. (É diferente da refeição, onde a especificação manda registar a falta.)
+- **D4.5** A quantidade escreve-se na unidade base (por omissão) ou numa embalagem do produto
+  (ex.: 3 × Saco 0,5 kg = 1,5 kg). Guarda-se o que foi pedido e, nos movimentos, os lotes.
+- **D4.6** Cada produto só aparece uma vez por transferência ("Junte as quantidades numa só
+  linha."); a lista para escolher só mostra produtos com stock na origem, com o disponível.
+- **D4.7** A transferência é sempre de hoje: o ecrã não pede data (a função aceita uma data
+  passada, para uso futuro, mas nunca futura).
+- **D4.8** Um produto desativado que ainda tem stock pode ser transferido (para esvaziar o
+  armazém); embalagens desativadas não se podem usar.
+- **D4.9** Antes de confirmar, a app pede ao servidor a pré-visualização FEFO
+  (`previsualizar_transferencia`) e mostra de que lotes sai cada produto. Se entretanto o stock
+  mudou e já não chega, explica o que falta e não regista.
+- **D4.10** Qualquer perfil vê o histórico de transferências e anula transferências (quem as
+  pode registar, anula-as). Só se anula se os lotes ainda estiverem no destino.
+- **D4.11** As funções auxiliares (`ler_linha_quantidade`, `planear_fefo`) ficam prontas para
+  servir também as refeições (fase 6), contagens e abates (fase 7).
+

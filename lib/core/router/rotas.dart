@@ -14,6 +14,8 @@ abstract final class Rotas {
   static const rececao = '/rececao';
   static const rececoes = '/rececao/historico';
   static const stock = '/stock';
+  static const transferencia = '/transferencia';
+  static const transferencias = '/transferencia/historico';
 
   /// Rotas que se podem ver sem sessão iniciada.
   static const publicas = {entrar, criarConta};

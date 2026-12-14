@@ -73,6 +73,12 @@ class StockProduto {
   Decimal get total => lotes.fold(Decimal.zero, (s, l) => s + l.quantidade);
   bool get temFalta => lotes.any((l) => l.emFalta);
 
+  /// O que pode sair por FEFO: soma dos lotes com stock positivo (as faltas
+  /// por acertar não contam).
+  Decimal get disponivel => lotes
+      .where((l) => l.loteId != null && l.quantidade > Decimal.zero)
+      .fold(Decimal.zero, (s, l) => s + l.quantidade);
+
   /// Agrupa linhas de stock por produto.
   static Map<String, StockProduto> agrupar(Iterable<StockLote> linhas) {
     final porProduto = <String, List<StockLote>>{};

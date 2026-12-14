@@ -6,6 +6,7 @@ import '../../../core/utils/datas.dart';
 import '../../../core/utils/numeros.dart';
 import '../../../core/widgets/dialogos.dart';
 import '../../../core/widgets/estados.dart';
+import '../../../core/widgets/etiqueta_anulada.dart';
 import '../../../core/widgets/secao.dart';
 import '../../instituicoes/presentation/sessao_provider.dart';
 import '../../stock/data/repositorio_stock.dart';
@@ -74,7 +75,7 @@ class _CartaoRececao extends StatelessWidget {
           '${r.temPrecos ? ' · ${formatarEuros(r.total)}' : ''}',
         ),
         isThreeLine: true,
-        trailing: r.anulada ? const _EtiquetaAnulada() : const Icon(Icons.chevron_right_rounded),
+        trailing: r.anulada ? const EtiquetaAnulada() : const Icon(Icons.chevron_right_rounded),
         titleTextStyle: t.titleMedium?.copyWith(
           decoration: r.anulada ? TextDecoration.lineThrough : null,
           color: r.anulada ? Cores.tintaSuave : null,
@@ -86,19 +87,6 @@ class _CartaoRececao extends StatelessWidget {
           builder: (_) => DetalheRececao(rececao: r),
         ),
       ),
-    );
-  }
-}
-
-class _EtiquetaAnulada extends StatelessWidget {
-  const _EtiquetaAnulada();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(color: Cores.tomateClaro, borderRadius: BorderRadius.circular(8)),
-      child: Text('Anulada', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Cores.tomate)),
     );
   }
 }
@@ -161,7 +149,7 @@ class _DetalheRececaoState extends ConsumerState<DetalheRececao> {
         Text('Registada por ${r.registadaPor}', style: t.bodyMedium?.copyWith(color: Cores.tintaSuave)),
         if (r.anulada) ...[
           const SizedBox(height: 12),
-          const Align(alignment: Alignment.centerLeft, child: _EtiquetaAnulada()),
+          const Align(alignment: Alignment.centerLeft, child: EtiquetaAnulada()),
         ],
         const SizedBox(height: 8),
         for (final l in r.linhas) ...[
