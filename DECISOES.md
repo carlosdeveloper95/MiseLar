@@ -119,11 +119,67 @@ precisam de confirmação estão marcadas com **(por confirmar)**.
 - **D2.13** Os valores `numeric` são pedidos à API como texto (`coluna::text`) e lidos para
   `Decimal`, para nunca passarem por `double`.
 
-### Por decidir na fase 3
+### Confirmadas no início da fase 3
 
-- **D2.14** Proponho **bloquear a mudança de unidade base** de um produto que já tenha
-  movimentos (os fatores e o stock deixariam de fazer sentido) **(por confirmar)**.
-- **D2.15** Proponho que a receção ofereça sempre, além das embalagens, a própria unidade
-  base ("kg avulso"), para registar produto a granel **(por confirmar)**.
-- **D2.16** Desativar um armazém que ainda tem stock: proponho **não deixar**, com a mensagem
-  "Transfira ou acerte o stock antes de desativar" **(por confirmar)**.
+- **D2.14** Não se pode mudar a unidade base de um produto que já tenha movimentos
+  ("Não é possível mudar a unidade base: o produto já tem movimentos.") **(confirmado)**.
+- **D2.15** A receção oferece sempre, além das embalagens ativas, a unidade base a granel
+  (ex.: "kg a granel"); nesse caso a linha fica sem embalagem e com fator 1 **(confirmado)**.
+- **D2.16** Não se pode desativar um armazém com stock ("Transfira ou acerte o stock antes de
+  desativar este armazém.") **(confirmado)**.
+
+## Fase 3 — Lotes, movimentos, receção e consulta de stock
+
+### Documentos e movimentos
+
+- **D3.1** Cada operação de stock cria um **documento** (`documentos`: tipo, data, quem
+  registou) e os movimentos ficam ligados a ele. É o documento que se anula.
+- **D3.2** Os movimentos guardam a **data do documento** (`data`, a data em que a coisa
+  aconteceu) e o momento do registo (`registado_em`). Relatórios usam `data`.
+- **D3.3** A data de um documento não pode ser no futuro ("A data não pode ser no futuro.").
+  "Hoje" é sempre o dia de Lisboa. No ecrã, a data da receção pode recuar até um ano.
+- **D3.4** Movimentos nunca se alteram nem apagam (há um gatilho que o impede, mesmo para quem
+  tenha acesso direto à base de dados) e a API não deixa inserir movimentos: só as funções.
+- **D3.5** Operações de stock da mesma instituição esperam umas pelas outras (bloqueio por
+  instituição durante a transação), para o stock nunca ser calculado a meio de outra operação.
+
+### Receção e lotes
+
+- **D3.6** A receção é só do perfil `administracao`, como diz a especificação (a lista da
+  cozinha não a inclui). A cozinha não vê o atalho nem o histórico de receções.
+- **D3.7** Cada linha da receção cria **o seu próprio lote**, mesmo que o código seja igual ao
+  de outro lote (os códigos dos fornecedores repetem-se). O lote guarda validade e preço.
+- **D3.8** Sem código de lote, a app cria um: `L` + data da receção `AAMMDD` + `-` + número
+  sequencial do dia (ex.: `L261214-001`).
+- **D3.9** Pode receber-se produto já fora de validade (o ecrã avisa a amarelo/vermelho e a
+  confirmação diz "já passou"); não se bloqueia porque pode ser para registar e abater logo.
+- **D3.10** O preço é **por embalagem** (ou por unidade base, a granel) e é opcional
+  (donativos). O preço unitário do lote = preço ÷ fator, guardado com 6 casas decimais.
+  As quantidades em unidade base guardam-se com 4 casas.
+- **D3.11** Produtos ou embalagens desativados não se podem receber. O mesmo produto pode
+  aparecer em mais de uma linha (ex.: dois lotes com validades diferentes); ao escolher, a
+  lista só assinala "Já está na lista".
+
+### Anulação
+
+- **D3.12** Anular cria um documento `anulacao` com os movimentos inversos: o mesmo tipo,
+  quantidade com sinal trocado e a **data do movimento original** (o stock de cada dia passado
+  fica certo). O documento original fica marcado como anulado; o motivo é opcional.
+- **D3.13** Só anula quem pode registar esse tipo de documento (receção → administração).
+  Uma anulação não se anula: regista-se de novo o documento.
+- **D3.14** Não se anula uma receção se parte desse stock já foi usada ou mudou de armazém
+  (o lote ficaria negativo). A mensagem explica isso.
+
+### Consulta de stock
+
+- **D3.15** O stock nunca se guarda: a vista `stock_lotes` soma os movimentos por armazém,
+  produto e lote; lotes a zero não aparecem.
+- **D3.16** O ecrã Stock (todos os perfis) mostra, por produto, o total e os lotes por ordem
+  FEFO (validade mais próxima primeiro; sem validade no fim). Filtro por armazém ("Todos" por
+  omissão) e pesquisa. Cores: amarelo "A caducar" até aos dias de alerta da instituição
+  (inclusive), vermelho "Fora de validade" a partir do dia seguinte à validade (no próprio dia
+  ainda se usa). Faltas (stock negativo sem lote) aparecem a vermelho "Em falta (por acertar)".
+- **D3.17** Corrigido: o cliente Supabase ordena por omissão de forma **descendente**; todas
+  as listas passaram a pedir `ascending: true` explicitamente (afetava armazéns e produtos).
+- **D3.18** Os testes pgTAP usam emails do domínio reservado `teste.invalid`, para não
+  colidirem com contas criadas à mão na base local (os testes correm sem `db reset`).

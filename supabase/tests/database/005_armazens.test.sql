@@ -4,14 +4,14 @@ select plan(27);
 
 select has_table('public', 'armazens', 'tabela armazens existe');
 
-select pg_temp.criar_utilizador('ana@lar.pt') as ana \gset
-select pg_temp.criar_utilizador('carla@lar.pt') as carla \gset
-select pg_temp.criar_utilizador('bruno@outro.pt') as bruno \gset
+select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
+select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
+select pg_temp.criar_utilizador('bruno@outro.teste.invalid') as bruno \gset
 
 -- Instituição nova: cria Armazém Geral e Cozinha e define-os como predefinidos.
 select pg_temp.entrar_como(:'ana');
 select public.criar_instituicao('Lar') as lar \gset
-insert into public.convites (email, perfil) values ('carla@lar.pt', 'cozinha');
+insert into public.convites (email, perfil) values ('carla@lar.teste.invalid', 'cozinha');
 
 select results_eq(
   $$ select nome from public.armazens order by nome $$,

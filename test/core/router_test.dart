@@ -53,4 +53,12 @@ void main() {
     expect(ir(Rotas.equipa), isNull);
     expect(ir(Rotas.equipa, sessao: AsyncData(_sessao(perfil: Perfil.cozinha))), Rotas.inicio);
   });
+
+  test('a receção é só da administração; o stock é para todos', () {
+    final cozinha = AsyncData(_sessao(perfil: Perfil.cozinha));
+    expect(ir(Rotas.rececao), isNull);
+    expect(ir(Rotas.rececao, sessao: cozinha), Rotas.inicio);
+    expect(ir(Rotas.rececoes, sessao: cozinha), Rotas.inicio);
+    expect(ir(Rotas.stock, sessao: cozinha), isNull);
+  });
 }

@@ -50,3 +50,43 @@ void mostrarErro(BuildContext context, Object erro) {
       content: Text(mensagemDeErro(erro)),
     ));
 }
+
+/// Confirmação de uma anulação, com motivo opcional.
+/// Devolve `null` se a pessoa desistir; caso contrário, o motivo (pode ser vazio).
+Future<String?> confirmarAnulacao(
+  BuildContext context, {
+  required String titulo,
+  required String mensagem,
+  String confirmar = 'Anular',
+}) {
+  final motivo = TextEditingController();
+  return showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(titulo),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(mensagem),
+          const SizedBox(height: 16),
+          TextField(
+            controller: motivo,
+            maxLength: 200,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Motivo (opcional)'),
+          ),
+        ],
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancelar')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Cores.tomate),
+          onPressed: () => Navigator.of(context).pop(motivo.text.trim()),
+          child: Text(confirmar),
+        ),
+      ],
+    ),
+  ).whenComplete(motivo.dispose);
+}

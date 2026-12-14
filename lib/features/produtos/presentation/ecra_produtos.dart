@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rotas.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/utils/texto.dart';
 import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
 import '../../instituicoes/presentation/sessao_provider.dart';
@@ -16,13 +17,13 @@ const semCategoria = 'Sem categoria';
 
 /// Filtra e agrupa por categoria (ordem alfabética; "Sem categoria" no fim).
 Map<String, List<Produto>> agruparProdutos(List<Produto> produtos, {String pesquisa = '', bool desativados = false}) {
-  final termo = _semAcentos(pesquisa.trim().toLowerCase());
+  final termo = semAcentos(pesquisa.trim().toLowerCase());
   final filtrados = produtos.where((p) {
     if (!desativados && !p.ativo) return false;
     if (termo.isEmpty) return true;
-    return _semAcentos('${p.nome} ${p.categoria ?? ''}'.toLowerCase()).contains(termo);
+    return semAcentos('${p.nome} ${p.categoria ?? ''}'.toLowerCase()).contains(termo);
   }).toList()
-    ..sort((a, b) => _semAcentos(a.nome.toLowerCase()).compareTo(_semAcentos(b.nome.toLowerCase())));
+    ..sort((a, b) => semAcentos(a.nome.toLowerCase()).compareTo(semAcentos(b.nome.toLowerCase())));
 
   final grupos = <String, List<Produto>>{};
   for (final p in filtrados) {
@@ -32,20 +33,9 @@ Map<String, List<Produto>> agruparProdutos(List<Produto> produtos, {String pesqu
     ..sort((a, b) {
       if (a == semCategoria) return 1;
       if (b == semCategoria) return -1;
-      return _semAcentos(a.toLowerCase()).compareTo(_semAcentos(b.toLowerCase()));
+      return semAcentos(a.toLowerCase()).compareTo(semAcentos(b.toLowerCase()));
     });
   return {for (final c in chaves) c: grupos[c]!};
-}
-
-String _semAcentos(String s) {
-  const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-  const para = 'aaaaaeeeeiiiiooooouuuuc';
-  final b = StringBuffer();
-  for (final ch in s.split('')) {
-    final i = de.indexOf(ch);
-    b.write(i < 0 ? ch : para[i]);
-  }
-  return b.toString();
 }
 
 class EcraProdutos extends ConsumerStatefulWidget {

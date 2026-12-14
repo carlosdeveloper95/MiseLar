@@ -24,7 +24,7 @@ class RepositorioInstituicoes {
     final dados = await _cliente.from('utilizadores').select('email, nome').eq('id', utilizador.id).single();
     final atualId = await _cliente.rpc<dynamic>('instituicao_atual') as String?;
     final perfil = await _cliente.rpc<dynamic>('perfil_atual') as String?;
-    final linhas = await _cliente.from('instituicoes').select(Instituicao.colunas).order('nome');
+    final linhas = await _cliente.from('instituicoes').select(Instituicao.colunas).order('nome', ascending: true);
     final instituicoes = linhas.map(Instituicao.deMapa).toList();
 
     Instituicao? atual;
@@ -79,7 +79,7 @@ class RepositorioInstituicoes {
   }
 
   Future<List<Convite>> listarConvites() async {
-    final linhas = await _cliente.from('convites').select('id, email, perfil, criado_em').order('criado_em');
+    final linhas = await _cliente.from('convites').select('id, email, perfil, criado_em').order('criado_em', ascending: true);
     return linhas.map(Convite.deMapa).toList();
   }
 

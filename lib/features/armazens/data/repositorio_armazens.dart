@@ -12,7 +12,7 @@ class RepositorioArmazens {
 
   /// Todos os armazéns da instituição atual: ativos primeiro, por nome.
   Future<List<Armazem>> listar() async {
-    final linhas = await _cliente.from('armazens').select('id, nome, ativo').order('nome');
+    final linhas = await _cliente.from('armazens').select('id, nome, ativo').order('nome', ascending: true);
     final lista = linhas.map(Armazem.deMapa).toList();
     return [...lista.where((a) => a.ativo), ...lista.where((a) => !a.ativo)];
   }

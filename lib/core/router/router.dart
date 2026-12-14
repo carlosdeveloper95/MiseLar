@@ -14,6 +14,9 @@ import '../../features/instituicoes/presentation/ecra_equipa.dart';
 import '../../features/instituicoes/presentation/sessao_provider.dart';
 import '../../features/produtos/presentation/ecra_produto.dart';
 import '../../features/produtos/presentation/ecra_produtos.dart';
+import '../../features/rececao/presentation/ecra_rececao.dart';
+import '../../features/rececao/presentation/ecra_rececoes.dart';
+import '../../features/stock/presentation/ecra_stock.dart';
 import '../supabase/supabase_providers.dart';
 import 'rotas.dart';
 
@@ -78,6 +81,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(path: ':id', builder: (_, estado) => EcraProduto(produtoId: estado.pathParameters['id'])),
             ],
           ),
+          GoRoute(
+            path: 'rececao',
+            builder: (_, _) => const EcraRececao(),
+            routes: [GoRoute(path: 'historico', builder: (_, _) => const EcraRececoes())],
+          ),
+          GoRoute(path: 'stock', builder: (_, _) => const EcraStock()),
         ],
       ),
     ],

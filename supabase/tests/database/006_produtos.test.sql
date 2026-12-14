@@ -11,13 +11,13 @@ select is(
 );
 select is(enum_range(null::public.unidade)::text, '{kg,L,un}', 'unidades base kg, L e un');
 
-select pg_temp.criar_utilizador('ana@lar.pt') as ana \gset
-select pg_temp.criar_utilizador('carla@lar.pt') as carla \gset
-select pg_temp.criar_utilizador('bruno@outro.pt') as bruno \gset
+select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
+select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
+select pg_temp.criar_utilizador('bruno@outro.teste.invalid') as bruno \gset
 
 select pg_temp.entrar_como(:'ana');
 select public.criar_instituicao('Lar') as lar \gset
-insert into public.convites (email, perfil) values ('carla@lar.pt', 'cozinha');
+insert into public.convites (email, perfil) values ('carla@lar.teste.invalid', 'cozinha');
 
 -- Criar produto com embalagens e alergénios.
 select public.guardar_produto(

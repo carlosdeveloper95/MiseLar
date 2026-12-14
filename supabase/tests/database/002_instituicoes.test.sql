@@ -2,9 +2,9 @@ begin;
 \ir _auxiliares.psql
 select plan(17);
 
-select pg_temp.criar_utilizador('Ana@Lar.pt') as ana \gset
+select pg_temp.criar_utilizador('Ana@Lar.Teste.Invalid') as ana \gset
 
-select is((select email from public.utilizadores where id = :'ana'), 'ana@lar.pt',
+select is((select email from public.utilizadores where id = :'ana'), 'ana@lar.teste.invalid',
   'novo utilizador de auth fica em utilizadores, com email em minúsculas');
 
 select pg_temp.entrar_como(:'ana');

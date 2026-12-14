@@ -10,7 +10,7 @@ class RepositorioProdutos {
   final SupabaseClient _cliente;
 
   Future<List<Produto>> listar() async {
-    final linhas = await _cliente.from('produtos').select(Produto.colunas).order('nome');
+    final linhas = await _cliente.from('produtos').select(Produto.colunas).order('nome', ascending: true);
     return linhas.map(Produto.deMapa).toList();
   }
 

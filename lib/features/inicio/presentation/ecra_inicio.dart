@@ -62,6 +62,24 @@ class EcraInicio extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    const TituloSecao('Tarefas'),
+                    GrelhaAtalhos(
+                      atalhos: [
+                        if (sessao.eAdministracao)
+                          Atalho(
+                            icone: Icons.local_shipping_outlined,
+                            titulo: 'Receber mercadoria',
+                            subtitulo: 'Compras e donativos',
+                            aoTocar: () => context.push(Rotas.rececao),
+                          ),
+                        Atalho(
+                          icone: Icons.inventory_outlined,
+                          titulo: 'Stock',
+                          subtitulo: 'O que há e onde',
+                          aoTocar: () => context.push(Rotas.stock),
+                        ),
+                      ],
+                    ),
                     const TituloSecao('Catálogo'),
                     GrelhaAtalhos(
                       atalhos: [
