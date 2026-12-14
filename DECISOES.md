@@ -392,6 +392,10 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
   migrações para a Supabase de produção com um token de acesso, para se poder montar e
   atualizar o servidor só com o browser. Não envia `config.jsonc` (as definições de
   autenticação da produção mudam-se no painel da Supabase).
+- **D8.13** Contas criadas antes de as migrações chegarem ao servidor não tinham linha em
+  `utilizadores` (o gatilho ainda não existia) e a app ficava em "Não foi possível
+  carregar". A migração `20261214200000_utilizadores_em_falta` cria as linhas que faltam,
+  sem mexer nas que já existem. Pode correr mais do que uma vez.
 
 ### Perguntas em aberto
 
