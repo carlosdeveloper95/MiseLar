@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A app fala com o servidor Supabase: precisa de Internet também em release. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="StockLar"
         android:name="${applicationName}"

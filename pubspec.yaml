@@ -16,6 +16,7 @@ dependencies:
   go_router: ^18.2.0
   intl: ^0.20.3
   material_ui: ^1.1.0
+  package_info_plus: ^10.2.2
   supabase_flutter: ^2.18.5
 
 dev_dependencies:
@@ -23,6 +24,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   mocktail: ^1.0.5
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
@@ -35,3 +37,12 @@ flutter:
           weight: 600
         - asset: assets/fonts/AtkinsonHyperlegibleNext-700.ttf
           weight: 700
+
+# Ícone da app: `dart run flutter_launcher_icons` gera os ícones de Android e iOS.
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: assets/icone/icone.png
+  adaptive_icon_background: "#1F4E8C"
+  adaptive_icon_foreground: assets/icone/primeiro_plano.png
+  remove_alpha_ios: true

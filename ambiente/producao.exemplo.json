@@ -1,0 +1,4 @@
+{
+  "SUPABASE_URL": "https://<referencia-do-projeto>.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "cole-aqui-a-publishable-key-do-projeto"
+}

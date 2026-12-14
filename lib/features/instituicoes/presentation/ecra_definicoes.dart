@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/router/rotas.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/utils/validacoes.dart';
+import '../../../core/versao/versao_app.dart';
 import '../../../core/widgets/botao_ocupado.dart';
 import '../../../core/widgets/dialogos.dart';
 import '../../../core/widgets/secao.dart';
@@ -66,6 +67,12 @@ class EcraDefinicoes extends ConsumerWidget {
                   ],
                   const TituloSecao('A minha conta'),
                   _MinhaConta(sessao: sessao),
+                  const SizedBox(height: 24),
+                  Text(
+                    'StockLar · ${ref.watch(versaoAppProvider).value ?? ''}',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Cores.tintaSuave),
+                  ),
                 ],
               ),
             ),

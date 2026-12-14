@@ -1,0 +1,6 @@
+# Copie para android/key.properties (não vai para o git) e preencha.
+# A chave cria-se uma vez (ver PUBLICACAO.md) e guarda-se num sítio seguro.
+storeFile=/caminho/para/stocklar-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

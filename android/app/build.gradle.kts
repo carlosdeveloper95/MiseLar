@@ -1,8 +1,22 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Chave de assinatura (upload key) para a Play Store. Vem de android/key.properties
+// (nunca vai para o git) ou, na integração contínua, de variáveis de ambiente.
+// Sem chave, a versão release é assinada com a chave de debug (só para testar localmente).
+val propriedadesChave = Properties().apply {
+    val ficheiro = rootProject.file("key.properties")
+    if (ficheiro.exists()) ficheiro.inputStream().use { load(it) }
+}
+fun valorChave(nome: String, variavel: String): String? =
+    propriedadesChave.getProperty(nome) ?: System.getenv(variavel)
+val ficheiroChave = valorChave("storeFile", "ANDROID_KEYSTORE_PATH")
+val temChave = ficheiroChave != null && file(ficheiroChave).exists()
 
 android {
     namespace = "pt.stocklar.stocklar"
@@ -15,10 +29,8 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Identificador na Play Store: não se pode mudar depois do primeiro envio.
         applicationId = "pt.stocklar.stocklar"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
@@ -29,11 +41,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (temChave) {
+            create("release") {
+                storeFile = file(ficheiroChave!!)
+                storePassword = valorChave("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = valorChave("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = valorChave("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (temChave) {
+                signingConfigs.getByName("release")
+            } else {
+                logger.warn("StockLar: sem android/key.properties — release assinada com a chave de debug.")
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }
