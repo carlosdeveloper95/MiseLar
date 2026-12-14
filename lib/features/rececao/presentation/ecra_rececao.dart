@@ -89,8 +89,12 @@ class _Linha {
 
   bool get porAssociar => produto == null;
 
+  /// O produto foi escolhido pela pessoa (linha amarela ou trocada).
+  var escolhidoAMao = false;
+
   void escolher(Produto p) {
     produto = p;
+    escolhidoAMao = true;
     embalagem = p.embalagensAtivas.firstOrNull;
     quantidade.clear();
     preco.clear();
@@ -365,6 +369,7 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
                             hoje: _hoje,
                             aoMudar: () => setState(() {}),
                             aoRemover: () => _remover(l),
+                            aoTrocar: l.proposta == null || _ocupado ? null : () => _associar(l),
                           ),
                   ),
                 if (_porAssociar)
@@ -537,12 +542,22 @@ class _CartaoPorAssociar extends StatelessWidget {
 }
 
 class _CartaoLinha extends StatelessWidget {
-  const _CartaoLinha({required this.linha, required this.hoje, required this.aoMudar, required this.aoRemover});
+  const _CartaoLinha({
+    required this.linha,
+    required this.hoje,
+    required this.aoMudar,
+    required this.aoRemover,
+    this.aoTrocar,
+  });
 
   final _Linha linha;
   final DateTime hoje;
   final VoidCallback aoMudar;
   final VoidCallback aoRemover;
+
+  /// Só nas linhas lidas da fatura: trocar o produto mantém o artigo da fatura,
+  /// para a app aprender a associação certa.
+  final VoidCallback? aoTrocar;
 
   @override
   Widget build(BuildContext context) {
@@ -583,10 +598,20 @@ class _CartaoLinha extends StatelessWidget {
                       _naFatura(proposta.origem, comDescricao: true, comTotal: linha.preco.text.trim().isEmpty),
                       style: t.bodyMedium?.copyWith(color: Cores.tintaSuave),
                     ),
-                    if (proposta.estado == EstadoLinhaFatura.aprendido)
+                    if (linha.escolhidoAMao)
+                      const SizedBox.shrink()
+                    else if (proposta.estado == EstadoLinhaFatura.aprendido)
                       Text('Como da última vez', style: t.bodySmall?.copyWith(color: Cores.erva))
                     else if (proposta.estado == EstadoLinhaFatura.sugerido)
                       Text('Sugestão: confirme o produto', style: t.bodySmall?.copyWith(color: Cores.tinta, fontWeight: FontWeight.w600)),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: aoTrocar,
+                        icon: const Icon(Icons.swap_horiz_rounded),
+                        label: const Text('Trocar produto'),
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -453,3 +453,14 @@ quantidade e preço. Desenho aprovado em
   e mais barato, sem perder a leitura).
 - **DF.9** Custo estimado: 3 a 6 cêntimos por fatura. A fatura é enviada à Anthropic para ser
   lida e não é guardada pela app; a política de privacidade (P8.3) tem de o dizer.
+- **DF.10** Linhas de **desconto** ou acerto (total negativo) ficam com o total negativo, a
+  amarelo e sem produto (nunca entram como preço); contam na soma que se compara com o total
+  da fatura.
+- **DF.11** Nas linhas lidas da fatura há **Trocar produto**: se o produto aprendido ou
+  sugerido estiver errado, troca-se ali (e não tirando a linha e acrescentando à mão), para
+  a receção ensinar a associação certa e o erro não voltar na fatura seguinte.
+- **DF.12** O catálogo vai para a IA com referências curtas (P1, E1…) em vez dos
+  identificadores internos: menos texto a ler e a escrever, mais rápido e mais barato. Se a
+  resposta ficar cortada (fatura muito longa), a mensagem pede para fotografar por partes.
+- **DF.13** Uma quantidade da fatura absurda (que daria 0 unidades base por unidade) não é
+  aprendida e não impede o registo.

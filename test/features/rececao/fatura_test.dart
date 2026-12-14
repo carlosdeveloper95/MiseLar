@@ -65,6 +65,14 @@ void main() {
       expect(f.linhas.single.totalSemIva, isNull);
     });
 
+    test('mantém os totais negativos de um desconto; quantidades negativas ficam null', () {
+      final f = _fatura([_linha(descricao: 'DESCONTO', totalSemIva: -1.89, totalComIva: -2, quantidadeFatura: -1)]);
+      expect(f.linhas.single.totalSemIva, d('-1.89'));
+      expect(f.linhas.single.totalComIva, d('-2'));
+      expect(f.linhas.single.totalComIvaCalculado, d('-2'));
+      expect(f.linhas.single.quantidadeFatura, isNull);
+    });
+
     test('paraAssociacoes e paraRegisto', () {
       final f = _fatura([_linha()]);
       expect(f.paraAssociacoes(), {
@@ -115,6 +123,17 @@ void main() {
   });
 
   group('juntarFatura', () {
+    test('linha com total negativo fica sempre por associar, mesmo aprendida ou sugerida', () {
+      final f = _fatura([_linha(descricao: 'DESCONTO', totalComIva: -2), _linha(descricao: 'DESCONTO 2', totalComIva: -1)]);
+      final ps = juntarFatura(
+        f,
+        [AssociacaoArtigo(produtoId: 'p1', embalagemId: 'e1', basePorUnidade: d('10')), null],
+        [_arroz, _batata],
+      );
+      expect(ps.map((p) => p.estado), [EstadoLinhaFatura.porAssociar, EstadoLinhaFatura.porAssociar]);
+      expect(ps.map((p) => p.preco), [null, null]);
+    });
+
     test('associação aprendida: quantidade da fatura × base por unidade', () {
       final f = _fatura([_linha(quantidadeFatura: 2, totalComIva: 24, produtoId: null, confianca: 'baixa')]);
       final p = juntarFatura(f, [AssociacaoArtigo(produtoId: 'p1', embalagemId: 'e1', basePorUnidade: d('10'))], [_arroz, _batata]).single;
@@ -176,6 +195,9 @@ void main() {
     });
     test('diferença acima de 0,50 € dá aviso', () {
       expect(diferencaTotais(_fatura(linhas, total: 17)), d('1.1'));
+    });
+    test('os descontos (negativos) entram na soma', () {
+      expect(diferencaTotais(_fatura([...linhas, _linha(descricao: 'DESCONTO', totalComIva: -2)], total: 13.9)), isNull);
     });
     test('sem total da fatura não há aviso', () {
       expect(diferencaTotais(_fatura(linhas, total: null)), isNull);

@@ -26,8 +26,11 @@ escolha uma fotografia ou um PDF). Demora até meio minuto.
 - Cada artigo da fatura vira uma linha, com a quantidade e o **preço com IVA**:
   - **"Como da última vez"**: a app já sabe que produto é este artigo deste fornecedor;
   - **"Sugestão: confirme o produto"**: confira o produto, a quantidade e o preço;
+  - produto errado? Toque em **Trocar produto** nessa linha (não a tire): a app aprende a
+    associação certa;
   - **a amarelo, "Por associar"**: toque em **Escolher produto** e escreva a quantidade
     (o total da linha fica à vista para ajudar no preço), ou **Tirar** (portes, descontos…).
+    Os descontos aparecem com o total negativo.
 - Enquanto houver linhas a amarelo, a receção não se regista.
 - Ao registar, a app aprende: na próxima fatura deste fornecedor, esses artigos já vêm
   associados.

@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(24);
+select plan(26);
 
 -- Normalização das chaves
 select is(public.normalizar_chave('  Arroz  CAROL. 1Kg '), 'arroz carol 1kg', 'normaliza espaços, pontuação e maiúsculas');
@@ -71,6 +71,17 @@ select public.registar_rececao(
                         "quantidade_fatura": 3}]', :'arroz')::jsonb
 );
 select is((select count(*)::int from public.artigos_fornecedor), 1, 'sem fatura não aprende');
+
+-- Quantidade da fatura absurda (base por unidade arredonda a 0): regista e não aprende.
+select lives_ok(
+  format($$ select public.registar_rececao(
+    p_armazem_id => %L, p_data => current_date, p_origem => 'compra', p_fornecedor => 'Makro',
+    p_linhas => '[{"produto_id": "%s", "quantidade": 1, "artigo_descricao": "Grão",
+                   "artigo_unidade": "UN", "quantidade_fatura": 10000000}]'::jsonb,
+    p_fatura => '{"fornecedor_nif": "503630330"}') $$, :'geral', :'arroz'),
+  'quantidade da fatura que dá base por unidade 0 não impede a receção'
+);
+select is((select count(*)::int from public.artigos_fornecedor), 1, 'e não aprende essa associação');
 
 -- Consultar associações.
 select is(

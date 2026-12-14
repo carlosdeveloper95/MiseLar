@@ -260,7 +260,9 @@ begin
     if v_fornecedor_chave is not null then
       v_artigo_chave := public.chave_artigo_fatura(e ->> 'artigo_codigo', e ->> 'artigo_descricao', e ->> 'artigo_unidade');
       v_quantidade_fatura := public.json_numero(e, 'quantidade_fatura', 'Quantidade da fatura inválida.');
-      if v_artigo_chave is not null and v_quantidade_fatura > 0 then
+      -- Uma quantidade da fatura absurda (base por unidade a 0) não aprende nem impede a receção.
+      if v_artigo_chave is not null and v_quantidade_fatura > 0
+         and round(v_base / v_quantidade_fatura, 6) > 0 then
         insert into public.artigos_fornecedor (instituicao_id, fornecedor_chave, artigo_chave, produto_id,
                                                embalagem_id, base_por_unidade)
         values (v_instituicao, v_fornecedor_chave, v_artigo_chave, v_produto.id, v_embalagem_id,

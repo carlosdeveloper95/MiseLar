@@ -3,14 +3,17 @@ import 'package:decimal/decimal.dart';
 import '../../produtos/domain/produto.dart';
 
 /// Lê um número vindo da leitura da fatura (número ou texto com ponto).
-/// O que não for um número válido e não negativo fica `null`.
+/// O que não for um número válido fica `null`.
+Decimal? _valor(Object? v) => switch (v) {
+      final int i => Decimal.fromInt(i),
+      final num n when n.isFinite => Decimal.tryParse(n.toString()),
+      final String s => Decimal.tryParse(s.trim()),
+      _ => null,
+    };
+
+/// Como [_valor], mas os negativos também ficam `null` (quantidades, taxas).
 Decimal? _numero(Object? v) {
-  final Decimal? r = switch (v) {
-    final int i => Decimal.fromInt(i),
-    final num n when n.isFinite => Decimal.tryParse(n.toString()),
-    final String s => Decimal.tryParse(s.trim()),
-    _ => null,
-  };
+  final r = _valor(v);
   return (r == null || r < Decimal.zero) ? null : r;
 }
 
@@ -93,9 +96,9 @@ class LinhaFatura {
         descricao: _texto(m['descricao']) ?? '',
         quantidadeFatura: _numero(m['quantidade_fatura']),
         unidadeFatura: _texto(m['unidade_fatura']),
-        totalSemIva: _numero(m['total_sem_iva']),
+        totalSemIva: _valor(m['total_sem_iva']),
         taxaIva: _numero(m['taxa_iva']),
-        totalComIva: _numero(m['total_com_iva']),
+        totalComIva: _valor(m['total_com_iva']),
         produtoId: _texto(m['produto_id']),
         embalagemId: _texto(m['embalagem_id']),
         quantidadeBase: _numero(m['quantidade_base']),
@@ -123,6 +126,9 @@ class LinhaFatura {
     }
     return null;
   }
+
+  /// Desconto ou acerto (total negativo): nunca é um produto.
+  bool get negativa => (totalComIva ?? totalSemIva ?? Decimal.zero) < Decimal.zero;
 }
 
 /// Associação aprendida "artigo deste fornecedor -> produto".
@@ -202,6 +208,7 @@ List<PropostaLinha> juntarFatura(FaturaLida f, List<AssociacaoArtigo?> associaco
     for (var i = 0; i < f.linhas.length; i++)
       () {
         final l = f.linhas[i];
+        if (l.negativa) return PropostaLinha(origem: l, estado: EstadoLinhaFatura.porAssociar);
         final a = i < associacoes.length ? associacoes[i] : null;
         final aprendido = a == null ? null : ativos[a.produtoId];
         if (a != null && aprendido != null && l.quantidadeFatura != null && l.quantidadeFatura! > Decimal.zero) {

@@ -364,6 +364,54 @@ void main() {
     expect(campo('Quantidade (kg)'), findsNWidgets(2));
   });
 
+  testWidgets('trocar o produto de uma linha lida mantém o artigo da fatura para aprender', (tester) async {
+    await registarChamada();
+    faturaLida(_faturaExemplo());
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Tirar'));
+    await tester.pumpAndSettle();
+
+    // A linha do arroz ("Como da última vez") estava errada: passa a batata.
+    await tester.tap(find.text('Trocar produto').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batata').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Como da última vez'), findsNothing);
+    expect(find.text('Arroz'), findsNothing);
+    expect(find.text('Na fatura: ARROZ CAROL 1KG CX10 · 1 CX · Total ${formatarEuros(d('12'))}'), findsOneWidget);
+    await tester.enterText(campo('Quantidade (kg)').first, '10');
+
+    await tester.tap(find.text('Registar receção'));
+    await tester.pumpAndSettle();
+    await tester.tap(noDialogo('Registar receção'));
+    await tester.pumpAndSettle();
+    final linhas = verify(() => repo.registar(
+          armazemId: any(named: 'armazemId'),
+          data: any(named: 'data'),
+          origem: any(named: 'origem'),
+          fornecedor: any(named: 'fornecedor'),
+          linhas: captureAny(named: 'linhas'),
+          fatura: any(named: 'fatura'),
+        )).captured.single as List<LinhaRececao>;
+    expect(linhas[0].produto.id, 'p2');
+    expect(linhas[0].quantidade, d('10'));
+    expect(linhas[0].artigoDescricao, 'ARROZ CAROL 1KG CX10');
+    expect(linhas[0].quantidadeFatura, d('1'));
+  });
+
+  testWidgets('linha de desconto (total negativo) fica amarela com o total à vista', (tester) async {
+    faturaLida(FaturaLida.deJson({
+      'fornecedor': {'nome': 'Makro', 'nif': '503630330'},
+      'linhas': [_linhaFatura('DESCONTO CAMPANHA', total: -2, quantidade: 1, unidade: 'UN')],
+    }));
+    when(() => leitor.associacoes(any())).thenAnswer((_) async => [null]);
+    await abrir(tester);
+    await lerFatura(tester);
+    expect(find.text('Por associar'), findsOneWidget);
+    expect(find.text('Na fatura: 1 UN · Total ${formatarEuros(d('-2'))}'), findsOneWidget);
+  });
+
   testWidgets('não substitui o fornecedor já escrito', (tester) async {
     faturaLida(_faturaExemplo());
     await abrir(tester);

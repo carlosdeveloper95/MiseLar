@@ -242,7 +242,10 @@ app nem para o repositório.
    mostra "A leitura de faturas ainda não está configurada." ao tocar em *Ler fatura*.
 
 Para trocar a chave: atualizar o segredo no GitHub e voltar a correr o workflow. Para
-desligar a leitura: apagar `ANTHROPIC_API_KEY` em *Supabase → Edge Functions → Secrets*.
+desligar a leitura: apagar `ANTHROPIC_API_KEY` **nos dois sítios**, no GitHub (senão o
+próximo *Servidor de produção* volta a gravá-la) e em *Supabase → Edge Functions →
+Secrets*. Para cortar logo o gasto, também se pode desativar a chave na consola da
+Anthropic.
 
 **Custo:** cerca de 3 a 6 cêntimos por fatura lida (imagem, catálogo de produtos e
 resposta), pago à Anthropic. Na consola pode definir-se um limite de gasto mensal.

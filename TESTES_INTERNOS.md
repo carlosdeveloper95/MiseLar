@@ -49,7 +49,11 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
    quantidades e preços e registe.
 4. Repita com **outra fatura do mesmo fornecedor** com artigos iguais: esses artigos vêm
    agora com "Como da última vez" e as quantidades certas.
-5. Fotografar algo que **não é uma fatura** → "Não encontrei artigos neste documento. É uma
+5. Numa fatura com uma linha de **desconto**: aparece a amarelo com o total negativo; tire-a.
+   Numa linha com o produto errado, *Trocar produto*; na fatura seguinte desse fornecedor já
+   vem o produto certo.
+6. Uma fatura **longa** (40 linhas ou mais): lê tudo, ou pede para fotografar por partes.
+7. Fotografar algo que **não é uma fatura** → "Não encontrei artigos neste documento. É uma
    fatura?" e o formulário fica como estava.
 
 ## 4. Transferência com FEFO (C)

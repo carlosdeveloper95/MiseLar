@@ -65,6 +65,28 @@ export function validarPedido(corpo: unknown): PedidoFatura {
   return { tipo: tipo as TipoFicheiro, dados };
 }
 
+interface ProdutoComRef {
+  produto: ProdutoCatalogo;
+  embalagens: Map<string, string>;
+}
+
+/** Referências curtas (P1, E1…) em vez dos uuid: menos texto para a IA ler e escrever. */
+function referencias(catalogo: ProdutoCatalogo[]) {
+  const produtos = new Map<string, ProdutoComRef>();
+  let e = 0;
+  const curto = catalogo.map((p, i) => {
+    const embalagens = new Map<string, string>();
+    const lista = p.embalagens.map((emb) => {
+      const ref = `E${++e}`;
+      embalagens.set(ref, emb.id);
+      return { id: ref, designacao: emb.designacao, fator: emb.fator };
+    });
+    produtos.set(`P${i + 1}`, { produto: p, embalagens });
+    return { id: `P${i + 1}`, nome: p.nome, unidade_base: p.unidade_base, embalagens: lista };
+  });
+  return { curto, produtos };
+}
+
 export function montarPedido(p: PedidoFatura, catalogo: ProdutoCatalogo[]): Record<string, unknown> {
   const ficheiro = p.tipo === "application/pdf"
     ? { type: "document", source: { type: "base64", media_type: p.tipo, data: p.dados } }
@@ -80,7 +102,7 @@ export function montarPedido(p: PedidoFatura, catalogo: ProdutoCatalogo[]): Reco
       role: "user",
       content: [
         ficheiro,
-        { type: "text", text: `Catálogo de produtos da instituição (JSON):\n${JSON.stringify(catalogo)}\n\nLê o documento acima.` },
+        { type: "text", text: `Catálogo de produtos da instituição (JSON):\n${JSON.stringify(referencias(catalogo).curto)}\n\nLê o documento acima.` },
       ],
     }],
   };
@@ -92,31 +114,40 @@ function texto(v: unknown): string | null {
   return t === "" ? null : t;
 }
 
+function numero(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
 function numeroPositivo(v: unknown): number | null {
-  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+  const n = numero(v);
+  return n !== null && n >= 0 ? n : null;
 }
 
 export function limparResposta(bruta: unknown, catalogo: ProdutoCatalogo[]): FaturaLida {
   const r = (bruta ?? {}) as Record<string, any>;
-  const produtos = new Map(catalogo.map((p) => [p.id, p]));
+  const { produtos } = referencias(catalogo);
   const linhas: LinhaFaturaLida[] = [];
   for (const l of Array.isArray(r.linhas) ? r.linhas : []) {
     const descricao = texto(l?.descricao);
     if (descricao === null) continue;
-    const produto = produtos.get(l.produto_id);
-    const embalagem = produto?.embalagens.find((e) => e.id === l.embalagem_id);
+    const totalSemIva = numero(l.total_sem_iva);
+    const totalComIva = numero(l.total_com_iva);
+    // Descontos e acertos (total negativo) nunca são um produto: ficam por associar.
+    const desconto = (totalSemIva ?? 0) < 0 || (totalComIva ?? 0) < 0;
+    const ref = desconto || typeof l.produto_id !== "string" ? undefined : produtos.get(l.produto_id);
+    const embalagemId = typeof l.embalagem_id === "string" ? ref?.embalagens.get(l.embalagem_id) : undefined;
     linhas.push({
       codigo_artigo: texto(l.codigo_artigo),
       descricao,
       quantidade_fatura: numeroPositivo(l.quantidade_fatura),
       unidade_fatura: texto(l.unidade_fatura),
-      total_sem_iva: numeroPositivo(l.total_sem_iva),
+      total_sem_iva: totalSemIva,
       taxa_iva: numeroPositivo(l.taxa_iva),
-      total_com_iva: numeroPositivo(l.total_com_iva),
-      produto_id: produto ? produto.id : null,
-      embalagem_id: embalagem ? embalagem.id : null,
-      quantidade_base: produto ? numeroPositivo(l.quantidade_base) : null,
-      confianca: l.confianca === "alta" ? "alta" : "baixa",
+      total_com_iva: totalComIva,
+      produto_id: ref ? ref.produto.id : null,
+      embalagem_id: embalagemId ?? null,
+      quantidade_base: ref ? numeroPositivo(l.quantidade_base) : null,
+      confianca: !desconto && l.confianca === "alta" ? "alta" : "baixa",
     });
   }
   return {
@@ -137,6 +168,14 @@ export async function lerFatura(claude: ClienteClaude, p: PedidoFatura, catalogo
   } catch (e) {
     console.error("ler-fatura: erro do Claude", e);
     throw falha;
+  }
+  if (resposta?.stop_reason === "max_tokens") {
+    console.error("ler-fatura: resposta cortada (max_tokens)");
+    throw new ErroFatura(
+      422,
+      "longa",
+      "A fatura tem linhas a mais para ler de uma vez. Fotografe-a por partes (por exemplo, meia página de cada vez).",
+    );
   }
   if (resposta?.stop_reason !== "end_turn") {
     console.error("ler-fatura: stop_reason", resposta?.stop_reason);

@@ -64,7 +64,7 @@ Regras:
 - data no formato AAAA-MM-DD.
 - Uma linha por artigo. descricao e codigo_artigo como aparecem na fatura; quantidade_fatura e unidade_fatura (ex.: CX, UN, KG) como faturados.
 - total_sem_iva e total_com_iva da linha já com descontos da linha; taxa_iva em percentagem (6, 13, 23).
-- Linhas de desconto global, portes ou ecovalor também vão, com produto_id null.
+- Linhas de desconto global, portes ou ecovalor também vão, com produto_id null; os descontos com o total negativo.
 - produto_id e embalagem_id: escolhe do catálogo enviado o produto que é o mesmo artigo. Usa só ids do catálogo. Se não houver nenhum claramente igual, produto_id null.
 - quantidade_base: a quantidade total na unidade base do produto escolhido (kg, L ou un), convertendo caixas e embalagens (ex.: 2 CX de 10 x 1 kg = 20). null se não tiveres produto.
 - embalagem_id: a embalagem do catálogo que corresponde a como o artigo chega (ex.: "Pacote 1 kg"), ou null.
