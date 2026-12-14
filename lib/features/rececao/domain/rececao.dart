@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/datas.dart';
 import '../../../core/utils/numeros.dart';
 import '../../produtos/domain/produto.dart';
 
@@ -63,10 +64,6 @@ class LinhaRececao {
         if (precoEmbalagem != null) 'preco_embalagem': precoEmbalagem.toString(),
       };
 }
-
-/// AAAA-MM-DD.
-String dataIso(DateTime d) =>
-    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Receção já registada (para o histórico).
 class RececaoRegistada {

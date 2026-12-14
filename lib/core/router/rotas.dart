@@ -16,6 +16,8 @@ abstract final class Rotas {
   static const stock = '/stock';
   static const transferencia = '/transferencia';
   static const transferencias = '/transferencia/historico';
+  static const refeicao = '/refeicao';
+  static const refeicoes = '/refeicao/historico';
   static const pratos = '/pratos';
   static const pratoNovo = '/pratos/novo';
   static String prato(String id) => '/pratos/$id';

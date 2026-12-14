@@ -257,3 +257,46 @@ D4.7 (transferência sempre de hoje). D4.2 foi corrigida (ver acima).
 - **D5.10** A cozinha vê pratos e menus (com ingredientes e alergénios) mas não os altera: o
   ecrã fica só de leitura, as rotas "Novo prato"/"Novo menu" não abrem, e o servidor recusa
   ("Só a administração pode fazer esta operação."), incluindo escrita direta nas tabelas.
+
+## Fase 6 — Servir refeição
+
+No início da fase 6 ficaram confirmadas D5.5 (pratos e menus desativam-se, não se apagam),
+D5.6 (inativos só ficam onde já estavam) e D5.8 (pratos do menu ordenados por tipo).
+
+- **D6.1** Servem refeições a administração e a cozinha; qualquer uma anula (como nas
+  transferências). A anulação usa o `anular_documento` de sempre: cria os consumos inversos,
+  nos mesmos lotes, e as faltas sem lote também se anulam. O stock fica exatamente como antes.
+- **D6.2** A data vem com hoje e pode escolher-se uma data passada (no ecrã, até 60 dias
+  atrás; no servidor, nunca no futuro). Os movimentos ficam com a data da refeição.
+- **D6.3** A refeição vem proposta pela hora a que se regista (regista-se depois de servir):
+  até às 11h pequeno-almoço, até às 15h30 almoço, até às 18h30 lanche, até às 21h30 jantar,
+  depois ceia (e até às 5h ainda ceia).
+- **D6.4** O armazém vem com o destino predefinido das transferências (a Cozinha) e pode
+  mudar-se para outro armazém ativo.
+- **D6.5** Cada linha é um menu ativo × pessoas (número inteiro de 1 a 10 000); o mesmo menu
+  não se repete ("Junte as pessoas numa só linha."). Um menu desativado não se serve; um prato
+  desativado que ainda esteja num menu ativo sai na mesma (faz parte do menu).
+- **D6.6** A saída de cada produto é Σ (quantidade por pessoa × pessoas) de todos os pratos de
+  todas as linhas, arredondada a 4 casas no total do produto (0,080 kg × 45 = 3,6 kg).
+- **D6.7** "Disponível" na pré-visualização é a soma dos lotes com stock positivo no armazém
+  (as faltas antigas não contam). A saída segue o FEFO da fase 4.
+- **D6.8** Falta de stock: a confirmação mostra o que falta a vermelho e o botão passa a
+  "Servir mesmo assim". O que falta sai num só movimento `consumo` sem lote por produto (stock
+  negativo), que aparece no Stock e no histórico; o ecrã de alertas é da fase 7.
+- **D6.9** Se já houver uma refeição igual registada (mesmo dia, refeição e armazém, não
+  anulada), a confirmação avisa, mas não impede: pode haver dois registos legítimos.
+- **D6.10** A pré-visualização diz quanto sairia de lotes fora de validade (na data da
+  refeição) e a confirmação avisa. Ver pergunta P6.1.
+- **D6.11** Guarda-se a refeição (data, refeição, armazém) e as linhas menu × pessoas; o que
+  saiu está nos movimentos. Mudar depois um prato ou um menu não muda refeições passadas (é a
+  base do relatório de custos da fase 7).
+
+### Perguntas em aberto
+
+- **P6.1** O FEFO da especificação não exclui lotes fora de validade, por isso uma refeição
+  pode consumir primeiro um lote já caducado (a app avisa). Prefere que as refeições (e as
+  transferências) **saltem os lotes fora de validade**, deixando-os para o abate?
+- **P6.2** Na fase 7, se uma falta já tiver sido acertada por contagem e depois se anular a
+  refeição que a criou, a anulação devolve essa quantidade como stock sem lote. Proposta:
+  nessa fase, a contagem passa a ser a única forma de acertar e a anulação de uma refeição
+  com faltas já acertadas fica recusada.

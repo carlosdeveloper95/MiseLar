@@ -65,6 +65,12 @@ class EcraInicio extends ConsumerWidget {
                     const TituloSecao('Tarefas'),
                     GrelhaAtalhos(
                       atalhos: [
+                        Atalho(
+                          icone: Icons.restaurant_rounded,
+                          titulo: 'Servir refeição',
+                          subtitulo: 'Sai da cozinha',
+                          aoTocar: () => context.push(Rotas.refeicao),
+                        ),
                         if (sessao.eAdministracao)
                           Atalho(
                             icone: Icons.local_shipping_outlined,

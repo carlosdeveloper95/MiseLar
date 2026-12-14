@@ -7,6 +7,10 @@ final _data = DateFormat('dd/MM/yyyy', codigoLocale);
 final _dataHora = DateFormat('dd/MM/yyyy HH:mm', codigoLocale);
 final _dataExtenso = DateFormat("EEEE, d 'de' MMMM", codigoLocale);
 
+/// AAAA-MM-DD (para enviar ao servidor).
+String dataIso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
 String formatarData(DateTime data) => _data.format(data.toLocal());
 String formatarDataHora(DateTime data) => _dataHora.format(data.toLocal());
 

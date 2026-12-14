@@ -75,4 +75,10 @@ void main() {
     expect(ir(Rotas.pratoNovo), isNull);
     expect(ir(Rotas.menuNovo), isNull);
   });
+
+  test('servir refeição e o histórico abrem para a cozinha', () {
+    final cozinha = AsyncData(_sessao(perfil: Perfil.cozinha));
+    expect(ir(Rotas.refeicao, sessao: cozinha), isNull);
+    expect(ir(Rotas.refeicoes, sessao: cozinha), isNull);
+  });
 }

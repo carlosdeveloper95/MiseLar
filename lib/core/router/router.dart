@@ -20,6 +20,8 @@ import '../../features/produtos/presentation/ecra_produto.dart';
 import '../../features/produtos/presentation/ecra_produtos.dart';
 import '../../features/rececao/presentation/ecra_rececao.dart';
 import '../../features/rececao/presentation/ecra_rececoes.dart';
+import '../../features/refeicoes/presentation/ecra_refeicoes.dart';
+import '../../features/refeicoes/presentation/ecra_servir_refeicao.dart';
 import '../../features/stock/presentation/ecra_stock.dart';
 import '../../features/transferencias/presentation/ecra_transferencia.dart';
 import '../../features/transferencias/presentation/ecra_transferencias.dart';
@@ -97,6 +99,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'transferencia',
             builder: (_, _) => const EcraTransferencia(),
             routes: [GoRoute(path: 'historico', builder: (_, _) => const EcraTransferencias())],
+          ),
+          GoRoute(
+            path: 'refeicao',
+            builder: (_, _) => const EcraServirRefeicao(),
+            routes: [GoRoute(path: 'historico', builder: (_, _) => const EcraRefeicoes())],
           ),
           GoRoute(
             path: 'pratos',
