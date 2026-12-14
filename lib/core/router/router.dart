@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/autenticacao/presentation/ecra_criar_conta.dart';
+import '../../features/autenticacao/presentation/ecra_entrar.dart';
+import '../../features/inicio/presentation/ecra_inicio.dart';
+import '../../features/instituicoes/domain/sessao.dart';
+import '../../features/instituicoes/presentation/ecra_a_carregar.dart';
+import '../../features/instituicoes/presentation/ecra_bem_vindo.dart';
+import '../../features/instituicoes/presentation/ecra_definicoes.dart';
+import '../../features/instituicoes/presentation/ecra_equipa.dart';
+import '../../features/instituicoes/presentation/sessao_provider.dart';
+import '../supabase/supabase_providers.dart';
+import 'rotas.dart';
+
+/// Decide para onde ir conforme a sessão. Função pura, testada à parte.
+String? redirecionar({
+  required String local,
+  required bool autenticado,
+  required AsyncValue<Sessao?> sessao,
+}) {
+  if (!autenticado) return Rotas.publicas.contains(local) ? null : Rotas.entrar;
+
+  final s = sessao.value;
+  if (s == null) {
+    // A carregar pela primeira vez, ou falhou: o ecrã "a carregar" trata disso.
+    return local == Rotas.aCarregar ? null : Rotas.aCarregar;
+  }
+
+  if (!s.temInstituicao) return local == Rotas.bemVindo ? null : Rotas.bemVindo;
+
+  if (Rotas.publicas.contains(local) || local == Rotas.aCarregar || local == Rotas.bemVindo) {
+    return Rotas.inicio;
+  }
+  if (Rotas.soAdministracao.contains(local) && !s.eAdministracao) return Rotas.inicio;
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final atualizar = ValueNotifier<int>(0);
+  ref.listen(utilizadorIdProvider, (_, _) => atualizar.value++);
+  ref.listen(sessaoProvider, (_, _) => atualizar.value++);
+
+  final router = GoRouter(
+    initialLocation: Rotas.inicio,
+    refreshListenable: atualizar,
+    redirect: (context, state) => redirecionar(
+      local: state.matchedLocation,
+      autenticado: ref.read(utilizadorIdProvider) != null,
+      sessao: ref.read(sessaoProvider),
+    ),
+    routes: [
+      GoRoute(path: Rotas.entrar, builder: (_, _) => const EcraEntrar()),
+      GoRoute(path: Rotas.criarConta, builder: (_, _) => const EcraCriarConta()),
+      GoRoute(path: Rotas.aCarregar, builder: (_, _) => const EcraACarregar()),
+      GoRoute(path: Rotas.bemVindo, builder: (_, _) => const EcraBemVindo()),
+      GoRoute(
+        path: Rotas.inicio,
+        builder: (_, _) => const EcraInicio(),
+        routes: [
+          GoRoute(
+            path: 'definicoes',
+            builder: (_, _) => const EcraDefinicoes(),
+            routes: [GoRoute(path: 'equipa', builder: (_, _) => const EcraEquipa())],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  ref.onDispose(() {
+    router.dispose();
+    atualizar.dispose();
+  });
+  return router;
+});

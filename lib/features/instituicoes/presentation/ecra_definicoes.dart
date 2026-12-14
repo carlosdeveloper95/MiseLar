@@ -1,0 +1,282 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/router/rotas.dart';
+import '../../../core/tema/cores.dart';
+import '../../../core/utils/validacoes.dart';
+import '../../../core/widgets/botao_ocupado.dart';
+import '../../../core/widgets/dialogos.dart';
+import '../../../core/widgets/secao.dart';
+import '../../autenticacao/data/repositorio_autenticacao.dart';
+import '../domain/sessao.dart';
+import 'sessao_provider.dart';
+
+class EcraDefinicoes extends ConsumerWidget {
+  const EcraDefinicoes({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final sessao = ref.watch(sessaoProvider).value;
+    if (sessao == null || !sessao.temInstituicao) return const Scaffold();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Definições')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          children: [
+            Conteudo(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const TituloSecao('Instituição'),
+                  sessao.eAdministracao
+                      ? _FormularioInstituicao(sessao: sessao)
+                      : _ResumoInstituicao(sessao: sessao),
+                  if (sessao.eAdministracao) ...[
+                    const TituloSecao('Equipa'),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.group_outlined),
+                        title: const Text('Pessoas e convites'),
+                        subtitle: const Text('Convidar, mudar perfis e remover pessoas.'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push(Rotas.equipa),
+                      ),
+                    ),
+                  ],
+                  if (sessao.instituicoes.length > 1) ...[
+                    const TituloSecao('Mudar de instituição'),
+                    _EscolherInstituicao(sessao: sessao),
+                  ],
+                  const TituloSecao('A minha conta'),
+                  _MinhaConta(sessao: sessao),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ResumoInstituicao extends StatelessWidget {
+  const _ResumoInstituicao({required this.sessao});
+
+  final Sessao sessao;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = sessao.instituicao!;
+    return Card(
+      child: Column(
+        children: [
+          ListTile(title: Text(i.nome), subtitle: const Text('Nome')),
+          const Divider(),
+          ListTile(
+            title: Text('${i.diasAlertaValidade} dias'),
+            subtitle: const Text('Avisar quando a validade estiver a menos de'),
+          ),
+          const Divider(),
+          const ListTile(
+            leading: Icon(Icons.lock_outline_rounded),
+            subtitle: Text('Só a administração pode alterar estas definições.'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormularioInstituicao extends ConsumerStatefulWidget {
+  const _FormularioInstituicao({required this.sessao});
+
+  final Sessao sessao;
+
+  @override
+  ConsumerState<_FormularioInstituicao> createState() => _FormularioInstituicaoState();
+}
+
+class _FormularioInstituicaoState extends ConsumerState<_FormularioInstituicao> {
+  final _form = GlobalKey<FormState>();
+  late final _nome = TextEditingController(text: widget.sessao.instituicao!.nome);
+  late final _dias = TextEditingController(text: '${widget.sessao.instituicao!.diasAlertaValidade}');
+  bool _ocupado = false;
+
+  @override
+  void dispose() {
+    _nome.dispose();
+    _dias.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _ocupado = true);
+    try {
+      await ref.read(sessaoProvider.notifier).guardarDefinicoes(
+            nome: _nome.text,
+            diasAlertaValidade: int.parse(_dias.text.trim()),
+          );
+      if (mounted) mostrarMensagem(context, 'Definições guardadas.');
+    } catch (e) {
+      if (mounted) mostrarErro(context, e);
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _form,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _nome,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(labelText: 'Nome da instituição'),
+                validator: (v) => validarObrigatorio(v, 'Indique o nome da instituição.'),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _dias,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Avisar da validade com quantos dias',
+                  helperText: 'Os lotes que caducam dentro destes dias aparecem nos alertas.',
+                  suffixText: 'dias',
+                ),
+                validator: (v) => validarInteiro(v, minimo: 0, maximo: 365),
+              ),
+              const SizedBox(height: 20),
+              BotaoOcupado(texto: 'Guardar definições', ocupado: _ocupado, aoCarregar: _guardar),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EscolherInstituicao extends ConsumerWidget {
+  const _EscolherInstituicao({required this.sessao});
+
+  final Sessao sessao;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final atual = sessao.instituicao!.id;
+    return Card(
+      child: RadioGroup<String>(
+        groupValue: atual,
+        onChanged: (id) async {
+          if (id == null || id == atual) return;
+          try {
+            await ref.read(sessaoProvider.notifier).mudarInstituicao(id);
+            if (context.mounted) context.go(Rotas.inicio);
+          } catch (e) {
+            if (context.mounted) mostrarErro(context, e);
+          }
+        },
+        child: Column(
+          children: [
+            for (final i in sessao.instituicoes)
+              RadioListTile<String>(value: i.id, title: Text(i.nome)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MinhaConta extends ConsumerWidget {
+  const _MinhaConta({required this.sessao});
+
+  final Sessao sessao;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.person_outline_rounded),
+            title: Text((sessao.nome?.isNotEmpty ?? false) ? sessao.nome! : 'Sem nome'),
+            subtitle: Text(sessao.email),
+            trailing: IconButton(
+              tooltip: 'Alterar o meu nome',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => _alterarNome(context, ref),
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.badge_outlined),
+            title: Text('Perfil: ${sessao.perfil!.rotulo}'),
+            subtitle: Text(sessao.perfil!.descricao),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.logout_rounded, color: Cores.tomate),
+            title: Text('Sair', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            onTap: () async {
+              final sim = await confirmar(
+                context,
+                titulo: 'Sair da aplicação?',
+                mensagem: 'Para voltar a entrar precisa do email e da palavra-passe.',
+                confirmar: 'Sair',
+              );
+              if (sim) await ref.read(repositorioAutenticacaoProvider).sair();
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _alterarNome(BuildContext context, WidgetRef ref) async {
+    final controlador = TextEditingController(text: sessao.nome ?? '');
+    final form = GlobalKey<FormState>();
+    final guardar = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('O meu nome'),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            controller: controlador,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Nome'),
+            validator: (v) => validarObrigatorio(v, 'Indique o seu nome.'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () {
+              if (form.currentState!.validate()) Navigator.pop(context, true);
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+    final nome = controlador.text;
+    controlador.dispose();
+    if (guardar != true) return;
+    try {
+      await ref.read(sessaoProvider.notifier).guardarMeuNome(nome);
+      if (context.mounted) mostrarMensagem(context, 'Nome guardado.');
+    } catch (e) {
+      if (context.mounted) mostrarErro(context, e);
+    }
+  }
+}
