@@ -13,9 +13,9 @@ import '../domain/custos.dart';
 import 'custos_providers.dart';
 
 enum VistaCustos {
-  refeicao('Por refeição'),
-  dia('Por dia'),
-  mes('Por mês');
+  refeicao('Refeição'),
+  dia('Dia'),
+  mes('Mês');
 
   const VistaCustos(this.rotulo);
 
@@ -86,6 +86,7 @@ class _EcraCustosState extends ConsumerState<EcraCustos> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // Ver os custos por refeição, por dia ou por mês.
                   SegmentedButton<VistaCustos>(
                     segments: [
                       for (final v in VistaCustos.values) ButtonSegment(value: v, label: Text(v.rotulo)),

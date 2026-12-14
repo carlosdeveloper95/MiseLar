@@ -1,5 +1,7 @@
 import 'package:decimal/decimal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,6 +46,13 @@ void main() {
 
   setUpAll(() async {
     await initializeDateFormatting('pt_PT');
+    // A letra de teste do Flutter é um quadrado por carácter; para medir larguras
+    // reais (teste dos 360 dp) carrega-se a letra da app.
+    final letra = FontLoader('AtkinsonHyperlegibleNext');
+    for (final peso in ['400', '600', '700']) {
+      letra.addFont(rootBundle.load('assets/fonts/AtkinsonHyperlegibleNext-$peso.ttf'));
+    }
+    await letra.load();
     registerFallbackValue(<LinhaRefeicao>[]);
     registerFallbackValue(TipoRefeicao.almoco);
     registerFallbackValue(DateTime(2026));
@@ -63,8 +72,12 @@ void main() {
         data: any(named: 'data'),
       )).thenAnswer((_) async => 'doc');
 
-  Future<void> abrir(WidgetTester tester, {List<RefeicaoRegistada> anteriores = const []}) async {
-    tester.view.physicalSize = const Size(800, 2400);
+  Future<void> abrir(
+    WidgetTester tester, {
+    List<RefeicaoRegistada> anteriores = const [],
+    Size tamanho = const Size(800, 2400),
+  }) async {
+    tester.view.physicalSize = tamanho;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -222,5 +235,21 @@ void main() {
     expect(find.textContaining('Já foi registada uma refeição "Almoço" neste dia em Cozinha (28 pessoas)'), findsOneWidget);
     expect(find.textContaining('sai stock de lotes fora de validade: Cenoura'), findsOneWidget);
     expect(find.text('0,5 kg de lote fora de validade'), findsOneWidget);
+  });
+
+  testWidgets('num telemóvel de 360 dp os botões da confirmação cabem numa linha', (tester) async {
+    previsualizacao([_saida('Frango', 'kg', '5.4', '4', '1.4')]);
+    await abrir(tester, tamanho: const Size(360, 800));
+    await acrescentar(tester, 'Menu normal', '30');
+    await tester.tap(find.text('Servir almoço'));
+    await tester.pumpAndSettle();
+    for (final texto in ['Corrigir', 'Servir mesmo assim']) {
+      final p = tester.renderObject<RenderParagraph>(find.text(texto));
+      final tamanhoLetra = p.text.style!.fontSize!;
+      expect(p.size.height, lessThan(tamanhoLetra * 2), reason: '"$texto" partiu-se em duas linhas');
+    }
+    await tester.tap(find.text('Corrigir'));
+    await tester.pumpAndSettle();
+    expect(find.text('Servir almoço?'), findsNothing);
   });
 }

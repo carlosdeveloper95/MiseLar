@@ -5,7 +5,7 @@ import '../../../core/tema/cores.dart';
 /// Nome da aplicação (provisório) usado nos ecrãs de entrada.
 const nomeApp = 'StockLar';
 
-/// Marca: quadrado de azulejo com a inicial e o nome.
+/// Marca: o ícone da app e o nome.
 class Marca extends StatelessWidget {
   const Marca({super.key});
 
@@ -15,12 +15,15 @@ class Marca extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: 56,
-          height: 56,
-          decoration: BoxDecoration(color: Cores.cobalto, borderRadius: BorderRadius.circular(14)),
-          alignment: Alignment.center,
-          child: Text('S', style: t.headlineMedium?.copyWith(color: Colors.white, height: 1)),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Image.asset(
+            'assets/icone/icone.png',
+            width: 56,
+            height: 56,
+            semanticLabel: 'Ícone do $nomeApp',
+            errorBuilder: (_, _, _) => const SizedBox(width: 56, height: 56, child: ColoredBox(color: Cores.cobalto)),
+          ),
         ),
         const SizedBox(height: 20),
         Text(nomeApp, style: t.displaySmall),

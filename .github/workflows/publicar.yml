@@ -45,8 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -83,7 +83,16 @@ jobs:
           flutter build appbundle --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json
           flutter build apk --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json
 
-      - uses: actions/upload-artifact@v4
+      - name: Verificar o APK (pacote, versão e permissão de Internet)
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          "$aapt2" dump badging "$apk" | grep -E "^package:|^application-label:"
+          "$aapt2" dump permissions "$apk" | tee "$RUNNER_TEMP/permissoes.txt"
+          grep -q "android.permission.INTERNET" "$RUNNER_TEMP/permissoes.txt" \
+            || { echo "::error::O APK não tem permissão de Internet."; exit 1; }
+
+      - uses: actions/upload-artifact@v5
         with:
           name: stocklar-android-${{ env.NUMERO }}
           path: |
@@ -118,7 +127,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

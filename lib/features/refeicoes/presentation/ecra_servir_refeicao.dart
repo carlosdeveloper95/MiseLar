@@ -456,21 +456,33 @@ class ConfirmarRefeicao extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Corrigir')),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton(
-                    style: faltas.isEmpty ? null : FilledButton.styleFrom(backgroundColor: Cores.tomate),
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: Text(faltas.isEmpty ? 'Servir' : 'Servir mesmo assim'),
-                  ),
-                ),
-              ],
+            child: LayoutBuilder(
+              builder: (context, limites) {
+                final corrigir = OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('Corrigir'),
+                );
+                final servir = FilledButton(
+                  style: faltas.isEmpty ? null : FilledButton.styleFrom(backgroundColor: Cores.tomate),
+                  onPressed: () => Navigator.of(context).pop(true),
+                  child: Text(faltas.isEmpty ? 'Servir' : 'Servir mesmo assim'),
+                );
+                // Em telemóveis estreitos os botões ficam um por cima do outro,
+                // para nenhum texto se partir em duas linhas.
+                if (limites.maxWidth < 400) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [servir, const SizedBox(height: 8), corrigir],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: corrigir),
+                    const SizedBox(width: 12),
+                    Expanded(flex: 2, child: servir),
+                  ],
+                );
+              },
             ),
           ),
         ),
