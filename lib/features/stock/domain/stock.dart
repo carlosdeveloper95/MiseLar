@@ -62,6 +62,22 @@ int compararFefo(StockLote a, StockLote b) {
   return c != 0 ? c : (a.loteCodigo ?? '').compareTo(b.loteCodigo ?? '');
 }
 
+/// Lotes sugeridos por FEFO para tirar [quantidade]: só lotes com stock
+/// positivo; se não chegar, devolve o que há.
+List<(StockLote, Decimal)> sugerirFefo(Iterable<StockLote> lotes, Decimal quantidade) {
+  final disponiveis = lotes.where((l) => l.loteId != null && l.quantidade > Decimal.zero).toList()
+    ..sort(compararFefo);
+  final resultado = <(StockLote, Decimal)>[];
+  var falta = quantidade;
+  for (final l in disponiveis) {
+    if (falta <= Decimal.zero) break;
+    final tira = l.quantidade < falta ? l.quantidade : falta;
+    resultado.add((l, tira));
+    falta -= tira;
+  }
+  return resultado;
+}
+
 /// Stock de um produto num armazém (ou em todos), com os lotes por ordem FEFO.
 class StockProduto {
   StockProduto({required this.produtoId, required List<StockLote> lotes})

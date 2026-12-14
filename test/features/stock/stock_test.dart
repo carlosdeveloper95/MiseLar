@@ -68,4 +68,12 @@ void main() {
     expect(g['p1']!.lotes.first.loteCodigo, 'A');
     expect(g['p2']!.temFalta, isFalse);
   });
+
+  test('sugestão FEFO: tira do lote que caduca primeiro e só usa o que é preciso', () {
+    final lotes = [lote('B', '2027-01-10', '6'), lote('A', '2027-01-05', '3'), lote('C', null, '2'), lote('', null, '-1', id: null)];
+    final s = sugerirFefo(lotes, d('4'));
+    expect(s.map((e) => (e.$1.loteCodigo, e.$2)), [('A', d('3')), ('B', d('1'))]);
+    final tudo = sugerirFefo(lotes, d('20'));
+    expect(tudo.map((e) => (e.$1.loteCodigo, e.$2)), [('A', d('3')), ('B', d('6')), ('C', d('2'))]);
+  });
 }

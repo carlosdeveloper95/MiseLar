@@ -16,10 +16,16 @@ abstract final class Rotas {
   static const stock = '/stock';
   static const transferencia = '/transferencia';
   static const transferencias = '/transferencia/historico';
+  static const pratos = '/pratos';
+  static const pratoNovo = '/pratos/novo';
+  static String prato(String id) => '/pratos/$id';
+  static const menus = '/menus';
+  static const menuNovo = '/menus/novo';
+  static String menu(String id) => '/menus/$id';
 
   /// Rotas que se podem ver sem sessão iniciada.
   static const publicas = {entrar, criarConta};
 
   /// Rotas só para o perfil administracao (o servidor também o impõe).
-  static const soAdministracao = {equipa, produtoNovo, rececao, rececoes};
+  static const soAdministracao = {equipa, produtoNovo, rececao, rececoes, pratoNovo, menuNovo};
 }

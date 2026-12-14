@@ -193,8 +193,15 @@ se o stock já foi usado).
 - **D4.1** Transferem a administração e a cozinha (como na especificação). Por omissão, a
   origem é o armazém de receção e o destino o armazém de destino das transferências; há um
   botão para trocar os dois. Origem e destino têm de ser diferentes e estar ativos.
-- **D4.2** Os lotes saem **sempre por FEFO**, sem escolha manual de lote: validade mais próxima
-  primeiro, lotes sem validade no fim; em empate, o lote que entrou primeiro (e depois o código).
+- **D4.2** ~~Os lotes saem sempre por FEFO, sem escolha manual de lote.~~ **Corrigida na
+  fase 5:** isto contrariava a especificação (§5: "O utilizador pode alterar o lote"). Agora a
+  app **sugere** os lotes por FEFO (validade mais próxima primeiro, lotes sem validade no fim;
+  em empate, o lote que entrou primeiro e depois o código) e preenche-os a partir da
+  quantidade; o utilizador pode "Alterar lotes" e distribuir a quantidade pelos lotes que
+  quiser, ou "Repor sugestão". O servidor aceita `"lotes": [{"lote_id", "quantidade"}]` em
+  cada linha e valida: lotes do produto, com stock que chegue na origem, sem repetidos, com
+  quantidades positivas e a somar exatamente a quantidade da linha. Sem `lotes`, usa FEFO.
+  Mudar a quantidade, a embalagem ou a origem volta à sugestão FEFO.
 - **D4.3** Só contam lotes com stock positivo. As faltas por acertar (stock negativo sem lote)
   não entram no "disponível".
 - **D4.4** Se a origem não tiver stock que chegue, a transferência é **recusada inteira**
@@ -217,3 +224,36 @@ se o stock já foi usado).
 - **D4.11** As funções auxiliares (`ler_linha_quantidade`, `planear_fefo`) ficam prontas para
   servir também as refeições (fase 6), contagens e abates (fase 7).
 
+## Fase 5 — Pratos e menus
+
+No início da fase 5 ficaram confirmadas D4.4 (recusar transferências sem stock que chegue) e
+D4.7 (transferência sempre de hoje). D4.2 foi corrigida (ver acima).
+
+- **D5.1** O prato tem nome, tipo (Sopa, Prato, Sobremesa, Outro) e pelo menos um
+  ingrediente. O nome é único na instituição (sem distinguir maiúsculas). O menu tem nome
+  (único) e pelo menos um prato.
+- **D5.2** A quantidade por pessoa guarda-se **em unidade base** com 6 casas decimais
+  (`numeric(18,6)`: 0,5 g = 0,0005 kg), e guarda-se também a unidade em que foi escrita
+  (`unidade_indicada`) para a mostrar igual ("80 g", não "0,08 kg").
+- **D5.3** Unidades aceites por unidade base: kg → g ou kg; L → ml ou L; un → un. Por omissão
+  o ecrã propõe **g** e **ml** (é como se pensa uma dose por pessoa). A conversão faz-se no
+  servidor (`converter_para_base`); uma unidade errada dá "Para "Arroz" use g ou kg.".
+  Quantidades que arredondam a zero são recusadas ("demasiado pequena").
+- **D5.4** O mesmo produto não pode aparecer duas vezes no mesmo prato, nem o mesmo prato duas
+  vezes no mesmo menu (junta-se numa só linha).
+- **D5.5** Pratos e menus **não se apagam, desativam-se** (como produtos e armazéns), para não
+  estragar o histórico de refeições da fase 6. Um prato desativado deixa de aparecer para
+  escolher em menus; um menu desativado deixa de aparecer para servir.
+- **D5.6** Produtos (ou pratos) desativados não se podem acrescentar de novo, mas um prato (ou
+  menu) que já os tem continua a poder ser editado e guardado.
+- **D5.7** Os alergénios **não se guardam**: as vistas `vista_pratos` e `vista_menus`
+  calculam-nos (união dos alergénios dos ingredientes / dos pratos), por isso mudar os
+  alergénios de um produto muda logo os pratos e menus que o usam. No formulário são
+  recalculados no momento, ao acrescentar ou tirar ingredientes/pratos, e aparecem no topo.
+- **D5.8** No menu, os pratos ordenam-se por tipo (Sopa, Prato, Sobremesa, Outro) e, dentro de
+  cada tipo, pela ordem em que foram escolhidos. Não há reordenação manual.
+- **D5.9** Ao editar um prato, os ingredientes são substituídos todos de uma vez (o servidor
+  apaga e volta a inserir dentro da mesma transação).
+- **D5.10** A cozinha vê pratos e menus (com ingredientes e alergénios) mas não os altera: o
+  ecrã fica só de leitura, as rotas "Novo prato"/"Novo menu" não abrem, e o servidor recusa
+  ("Só a administração pode fazer esta operação."), incluindo escrita direta nas tabelas.

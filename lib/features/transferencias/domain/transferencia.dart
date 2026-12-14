@@ -5,13 +5,16 @@ import '../../produtos/domain/produto.dart';
 
 /// Uma linha da transferência: produto e quantidade (em embalagens ou na unidade base).
 class LinhaTransferencia {
-  const LinhaTransferencia({required this.produto, this.embalagem, required this.quantidade});
+  const LinhaTransferencia({required this.produto, this.embalagem, required this.quantidade, this.lotes});
 
   final Produto produto;
 
   /// null = quantidade na unidade base.
   final Embalagem? embalagem;
   final Decimal quantidade;
+
+  /// Lotes escolhidos à mão (em unidade base). null = o servidor usa FEFO.
+  final List<LoteEscolhido>? lotes;
 
   Decimal get fator => embalagem?.fator ?? Decimal.one;
 
@@ -29,7 +32,19 @@ class LinhaTransferencia {
         'produto_id': produto.id,
         'embalagem_id': embalagem?.id,
         'quantidade': quantidade.toString(),
+        if (lotes != null && lotes!.isNotEmpty)
+          'lotes': [
+            for (final l in lotes!) {'lote_id': l.loteId, 'quantidade': l.quantidade.toString()},
+          ],
       };
+}
+
+/// Lote escolhido pelo utilizador e quanto sai dele.
+class LoteEscolhido {
+  const LoteEscolhido({required this.loteId, required this.quantidade});
+
+  final String loteId;
+  final Decimal quantidade;
 }
 
 /// Lote que vai sair (pré-visualização FEFO). `loteId` nulo = quantidade em falta.

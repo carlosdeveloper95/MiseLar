@@ -206,4 +206,74 @@ void main() {
           linhas: any(named: 'linhas'),
         ));
   });
+
+  testWidgets('sugere os lotes por FEFO e deixa alterar o lote', (tester) async {
+    previsualizacao([
+      SaidaLote(produtoId: 'p1', loteId: 'lB', loteCodigo: 'B', validade: DateTime(2027, 1, 10), quantidade: d('4')),
+    ]);
+    when(() => repo.registar(
+          armazemOrigemId: any(named: 'armazemOrigemId'),
+          armazemDestinoId: any(named: 'armazemDestinoId'),
+          linhas: any(named: 'linhas'),
+        )).thenAnswer((_) async => 'doc1');
+    await abrir(tester);
+    await acrescentarArroz(tester);
+    await tester.enterText(quantidade(), '4');
+    await tester.pumpAndSettle();
+    expect(find.text('Lotes (sugestão por validade)'), findsOneWidget);
+    expect(find.text('Lote A (val. 05/01/2027): 3 kg'), findsOneWidget);
+    expect(find.text('Lote B (val. 10/01/2027): 1 kg'), findsOneWidget);
+
+    await tester.tap(find.text('Alterar lotes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Total: 4 de 4 kg'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Lote A'), '0');
+    await tester.pumpAndSettle();
+    expect(find.text('Total: 1 de 4 kg'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Lote B'), '7');
+    await tester.pumpAndSettle();
+    expect(find.text('Este lote só tem 6 kg.'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Lote B'), '4');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Usar estes lotes'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Lotes escolhidos'), findsOneWidget);
+    expect(find.text('Lote B (val. 10/01/2027): 4 kg'), findsOneWidget);
+    expect(find.text('Repor sugestão'), findsOneWidget);
+
+    await tester.tap(find.text('Transferir'));
+    await tester.pumpAndSettle();
+    await tester.tap(noDialogo('Transferir'));
+    await tester.pumpAndSettle();
+    final linha = (verify(() => repo.registar(
+              armazemOrigemId: 'a1',
+              armazemDestinoId: 'a2',
+              linhas: captureAny(named: 'linhas'),
+            )).captured.single as List<LinhaTransferencia>)
+        .single;
+    expect(linha.paraJson()['lotes'], [
+      {'lote_id': 'lB', 'quantidade': '4'},
+    ]);
+  });
+
+  testWidgets('mudar a quantidade volta à sugestão FEFO', (tester) async {
+    await abrir(tester);
+    await acrescentarArroz(tester);
+    await tester.enterText(quantidade(), '4');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Alterar lotes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Lote A'), '0');
+    await tester.enterText(find.widgetWithText(TextField, 'Lote B'), '4');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Usar estes lotes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Lotes escolhidos'), findsOneWidget);
+
+    await tester.enterText(quantidade(), '2');
+    await tester.pumpAndSettle();
+    expect(find.text('Lotes (sugestão por validade)'), findsOneWidget);
+    expect(find.text('Lote A (val. 05/01/2027): 2 kg'), findsOneWidget);
+  });
 }

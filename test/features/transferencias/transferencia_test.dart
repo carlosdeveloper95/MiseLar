@@ -22,6 +22,15 @@ void main() {
     expect(emb.quantidadeBase, d('1.5'));
     expect(emb.resumo, '3 × Saco 0,5 kg = 1,5 kg');
     expect(emb.paraJson()['embalagem_id'], 'e2');
+
+    final escolhidos = LinhaTransferencia(
+      produto: arroz,
+      quantidade: d('4'),
+      lotes: [LoteEscolhido(loteId: 'lB', quantidade: d('4'))],
+    );
+    expect(escolhidos.paraJson()['lotes'], [
+      {'lote_id': 'lB', 'quantidade': '4'},
+    ]);
   });
 
   test('lê a pré-visualização FEFO, incluindo a falta', () {

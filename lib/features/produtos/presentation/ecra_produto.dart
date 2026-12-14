@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/utils/numeros.dart';
 import '../../../core/utils/validacoes.dart';
+import '../../../core/widgets/aviso.dart';
 import '../../../core/widgets/botao_ocupado.dart';
 import '../../../core/widgets/dialogos.dart';
 import '../../../core/widgets/estados.dart';
@@ -201,11 +202,11 @@ class _FormularioProdutoState extends ConsumerState<FormularioProduto> {
                   children: [
                     if (_leitura) ...[
                       const SizedBox(height: 8),
-                      const _Aviso('Só a administração pode alterar produtos.'),
+                      const Aviso('Só a administração pode alterar produtos.'),
                     ],
                     if (!_novo && !widget.produto!.ativo) ...[
                       const SizedBox(height: 8),
-                      const _Aviso('Este produto está desativado.'),
+                      const Aviso('Este produto está desativado.'),
                     ],
                     const TituloSecao('Produto'),
                     TextFormField(
@@ -394,27 +395,6 @@ class _CampoEmbalagem extends StatelessWidget {
             onPressed: aoRemover,
           ),
       ],
-    );
-  }
-}
-
-class _Aviso extends StatelessWidget {
-  const _Aviso(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: Cores.cobaltoClaro, borderRadius: BorderRadius.circular(12)),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline_rounded, color: Cores.cobalto),
-          const SizedBox(width: 12),
-          Expanded(child: Text(texto, style: Theme.of(context).textTheme.bodyLarge)),
-        ],
-      ),
     );
   }
 }

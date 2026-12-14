@@ -73,6 +73,9 @@ class _Linha {
   Embalagem? embalagem;
   final quantidade = TextEditingController();
 
+  /// Lotes escolhidos à mão; null = sugestão FEFO.
+  List<LoteEscolhido>? lotes;
+
   void dispose() => quantidade.dispose();
 
   Decimal? get quantidadeBase {
@@ -81,8 +84,12 @@ class _Linha {
     return (q * (embalagem?.fator ?? Decimal.one)).round(scale: 4);
   }
 
-  LinhaTransferencia paraLinha() =>
-      LinhaTransferencia(produto: produto, embalagem: embalagem, quantidade: lerDecimal(quantidade.text)!);
+  LinhaTransferencia paraLinha() => LinhaTransferencia(
+        produto: produto,
+        embalagem: embalagem,
+        quantidade: lerDecimal(quantidade.text)!,
+        lotes: lotes,
+      );
 }
 
 class FormularioTransferencia extends ConsumerStatefulWidget {
@@ -143,10 +150,18 @@ class _FormularioTransferenciaState extends ConsumerState<FormularioTransferenci
     l.dispose();
   }
 
+  /// Os lotes escolhidos à mão só valem para a origem onde foram escolhidos.
+  void _esquecerLotes() {
+    for (final l in _linhas) {
+      l.lotes = null;
+    }
+  }
+
   void _trocar() => setState(() {
         final o = _origemId;
         _origemId = _destinoId;
         _destinoId = o;
+        _esquecerLotes();
       });
 
   Future<void> _transferir() async {
@@ -250,7 +265,10 @@ class _FormularioTransferenciaState extends ConsumerState<FormularioTransferenci
                   rotulo: 'De',
                   armazens: widget.armazens,
                   valor: _origemId,
-                  aoMudar: (v) => setState(() => _origemId = v),
+                  aoMudar: (v) => setState(() {
+                    _origemId = v;
+                    _esquecerLotes();
+                  }),
                 ),
                 Align(
                   alignment: Alignment.centerRight,
@@ -279,6 +297,7 @@ class _FormularioTransferenciaState extends ConsumerState<FormularioTransferenci
                     child: _CartaoLinha(
                       linha: l,
                       disponivel: disponiveis == null ? null : (disponiveis[l.produto.id] ?? Decimal.zero),
+                      lotesStock: stock?.where((s) => s.produtoId == l.produto.id).toList(),
                       origem: _nomeArmazem(_origemId),
                       aoMudar: () => setState(() {}),
                       aoRemover: () => _remover(l),
@@ -319,6 +338,7 @@ class _CartaoLinha extends StatelessWidget {
   const _CartaoLinha({
     required this.linha,
     required this.disponivel,
+    required this.lotesStock,
     required this.origem,
     required this.aoMudar,
     required this.aoRemover,
@@ -328,6 +348,9 @@ class _CartaoLinha extends StatelessWidget {
 
   /// null enquanto o stock da origem carrega.
   final Decimal? disponivel;
+
+  /// Stock deste produto na origem, por lote (null enquanto carrega).
+  final List<StockLote>? lotesStock;
   final String origem;
   final VoidCallback aoMudar;
   final VoidCallback aoRemover;
@@ -383,7 +406,10 @@ class _CartaoLinha extends StatelessWidget {
                         }
                         return null;
                       },
-                      onChanged: (_) => aoMudar(),
+                      onChanged: (_) {
+                        linha.lotes = null;
+                        aoMudar();
+                      },
                     ),
                   ),
                   if (p.embalagensAtivas.isNotEmpty) ...[
@@ -400,6 +426,7 @@ class _CartaoLinha extends StatelessWidget {
                         ],
                         onChanged: (id) {
                           linha.embalagem = p.embalagensAtivas.where((e) => e.id == id).firstOrNull;
+                          linha.lotes = null;
                           aoMudar();
                         },
                       ),
@@ -414,8 +441,195 @@ class _CartaoLinha extends StatelessWidget {
                 ],
               ),
             ),
+            if (base != null && base > Decimal.zero && lotesStock != null && disponivel != null && base <= disponivel!)
+              _Lotes(linha: linha, base: base, lotesStock: lotesStock!, aoMudar: aoMudar),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Lotes de onde sai a linha: sugestão FEFO, que se pode alterar.
+class _Lotes extends StatelessWidget {
+  const _Lotes({required this.linha, required this.base, required this.lotesStock, required this.aoMudar});
+
+  final _Linha linha;
+  final Decimal base;
+  final List<StockLote> lotesStock;
+  final VoidCallback aoMudar;
+
+  Future<void> _alterar(BuildContext context, List<(StockLote, Decimal)> atuais) async {
+    final escolhidos = await showModalBottomSheet<List<LoteEscolhido>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => EscolherLotes(
+        produto: linha.produto,
+        quantidade: base,
+        lotes: lotesStock,
+        iniciais: {for (final (l, q) in atuais) l.loteId!: q},
+      ),
+    );
+    if (escolhidos == null) return;
+    linha.lotes = escolhidos;
+    aoMudar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final u = linha.produto.unidadeBase.codigo;
+    final porId = {for (final l in lotesStock) l.loteId: l};
+    final manual = linha.lotes != null;
+    final atuais = manual
+        ? [for (final e in linha.lotes!) if (porId[e.loteId] != null) (porId[e.loteId]!, e.quantidade)]
+        : sugerirFefo(lotesStock, base);
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, right: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(manual ? 'Lotes escolhidos' : 'Lotes (sugestão por validade)',
+              style: t.labelLarge?.copyWith(color: Cores.tintaSuave)),
+          for (final (l, q) in atuais)
+            Text(
+              'Lote ${l.loteCodigo}'
+              '${l.validade == null ? ' (sem validade)' : ' (val. ${formatarData(l.validade!)})'}'
+              ': ${formatarDecimal(q)} $u',
+              style: t.bodyMedium,
+            ),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton.icon(
+                onPressed: () => _alterar(context, atuais),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Alterar lotes'),
+              ),
+              if (manual)
+                TextButton(
+                  onPressed: () {
+                    linha.lotes = null;
+                    aoMudar();
+                  },
+                  child: const Text('Repor sugestão'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Escolher de que lotes sai a quantidade (em unidade base).
+class EscolherLotes extends StatefulWidget {
+  const EscolherLotes({
+    super.key,
+    required this.produto,
+    required this.quantidade,
+    required this.lotes,
+    this.iniciais = const {},
+  });
+
+  final Produto produto;
+  final Decimal quantidade;
+  final List<StockLote> lotes;
+  final Map<String, Decimal> iniciais;
+
+  @override
+  State<EscolherLotes> createState() => _EscolherLotesState();
+}
+
+class _EscolherLotesState extends State<EscolherLotes> {
+  late final List<StockLote> _lotes =
+      widget.lotes.where((l) => l.loteId != null && l.quantidade > Decimal.zero).toList()..sort(compararFefo);
+  late final Map<String, TextEditingController> _campos = {
+    for (final l in _lotes)
+      l.loteId!: TextEditingController(
+        text: widget.iniciais[l.loteId] == null ? '' : formatarDecimal(widget.iniciais[l.loteId]!, casas: 4),
+      ),
+  };
+
+  @override
+  void dispose() {
+    for (final c in _campos.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Decimal? _valor(String loteId) {
+    final t = _campos[loteId]!.text.trim();
+    if (t.isEmpty) return Decimal.zero;
+    return lerDecimal(t);
+  }
+
+  String? _erro(StockLote l) {
+    final v = _valor(l.loteId!);
+    if (v == null) return 'Escreva só números.';
+    if (v < Decimal.zero) return 'Não pode ser negativo.';
+    if (v > l.quantidade) return 'Este lote só tem ${formatarDecimal(l.quantidade)} ${widget.produto.unidadeBase.codigo}.';
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final u = widget.produto.unidadeBase.codigo;
+    final erros = _lotes.any((l) => _erro(l) != null);
+    final total = erros
+        ? null
+        : _lotes.fold(Decimal.zero, (s, l) => s + _valor(l.loteId!)!);
+    final certo = total != null && total == widget.quantidade;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        children: [
+          Text('Lotes de ${widget.produto.nome}', style: t.titleLarge),
+          const SizedBox(height: 4),
+          Text('Distribua ${formatarDecimal(widget.quantidade)} $u pelos lotes. Os primeiros caducam mais cedo.',
+              style: t.bodyMedium?.copyWith(color: Cores.tintaSuave)),
+          const SizedBox(height: 16),
+          for (final l in _lotes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: TextField(
+                controller: _campos[l.loteId!],
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  labelText: 'Lote ${l.loteCodigo}',
+                  helperText: '${l.validade == null ? 'Sem validade' : 'Validade ${formatarData(l.validade!)}'}'
+                      ' · há ${formatarDecimal(l.quantidade)} $u',
+                  errorText: _erro(l),
+                  suffixText: u,
+                ),
+              ),
+            ),
+          Text(
+            total == null
+                ? 'Corrija as quantidades.'
+                : 'Total: ${formatarDecimal(total)} de ${formatarDecimal(widget.quantidade)} $u',
+            style: t.titleMedium?.copyWith(color: certo ? Cores.erva : Cores.tomate),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: certo
+                ? () => Navigator.pop(context, [
+                      for (final l in _lotes)
+                        if (_valor(l.loteId!)! > Decimal.zero)
+                          LoteEscolhido(loteId: l.loteId!, quantidade: _valor(l.loteId!)!),
+                    ])
+                : null,
+            child: const Text('Usar estes lotes'),
+          ),
+        ],
       ),
     );
   }

@@ -63,4 +63,16 @@ void main() {
     expect(ir(Rotas.transferencia, sessao: cozinha), isNull);
     expect(ir(Rotas.transferencias, sessao: cozinha), isNull);
   });
+
+  test('pratos e menus: todos consultam, só a administração cria', () {
+    final cozinha = AsyncData(_sessao(perfil: Perfil.cozinha));
+    expect(ir(Rotas.pratos, sessao: cozinha), isNull);
+    expect(ir(Rotas.prato('x'), sessao: cozinha), isNull);
+    expect(ir(Rotas.menus, sessao: cozinha), isNull);
+    expect(ir(Rotas.menu('x'), sessao: cozinha), isNull);
+    expect(ir(Rotas.pratoNovo, sessao: cozinha), Rotas.inicio);
+    expect(ir(Rotas.menuNovo, sessao: cozinha), Rotas.inicio);
+    expect(ir(Rotas.pratoNovo), isNull);
+    expect(ir(Rotas.menuNovo), isNull);
+  });
 }

@@ -96,6 +96,18 @@ class EcraInicio extends ConsumerWidget {
                           aoTocar: () => context.push(Rotas.produtos),
                         ),
                         Atalho(
+                          icone: Icons.restaurant_menu_rounded,
+                          titulo: 'Pratos',
+                          subtitulo: 'Ingredientes por pessoa',
+                          aoTocar: () => context.push(Rotas.pratos),
+                        ),
+                        Atalho(
+                          icone: Icons.menu_book_outlined,
+                          titulo: 'Menus',
+                          subtitulo: 'Pratos e alergénios',
+                          aoTocar: () => context.push(Rotas.menus),
+                        ),
+                        Atalho(
                           icone: Icons.warehouse_outlined,
                           titulo: 'Armazéns',
                           subtitulo: 'Onde se guarda o stock',

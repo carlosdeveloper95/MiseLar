@@ -12,6 +12,10 @@ import '../../features/instituicoes/presentation/ecra_bem_vindo.dart';
 import '../../features/instituicoes/presentation/ecra_definicoes.dart';
 import '../../features/instituicoes/presentation/ecra_equipa.dart';
 import '../../features/instituicoes/presentation/sessao_provider.dart';
+import '../../features/menus/presentation/ecra_menu.dart';
+import '../../features/menus/presentation/ecra_menus.dart';
+import '../../features/pratos/presentation/ecra_prato.dart';
+import '../../features/pratos/presentation/ecra_pratos.dart';
 import '../../features/produtos/presentation/ecra_produto.dart';
 import '../../features/produtos/presentation/ecra_produtos.dart';
 import '../../features/rececao/presentation/ecra_rececao.dart';
@@ -93,6 +97,22 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'transferencia',
             builder: (_, _) => const EcraTransferencia(),
             routes: [GoRoute(path: 'historico', builder: (_, _) => const EcraTransferencias())],
+          ),
+          GoRoute(
+            path: 'pratos',
+            builder: (_, _) => const EcraPratos(),
+            routes: [
+              GoRoute(path: 'novo', builder: (_, _) => const EcraPrato()),
+              GoRoute(path: ':id', builder: (_, estado) => EcraPrato(pratoId: estado.pathParameters['id'])),
+            ],
+          ),
+          GoRoute(
+            path: 'menus',
+            builder: (_, _) => const EcraMenus(),
+            routes: [
+              GoRoute(path: 'novo', builder: (_, _) => const EcraMenu()),
+              GoRoute(path: ':id', builder: (_, estado) => EcraMenu(menuId: estado.pathParameters['id'])),
+            ],
           ),
         ],
       ),
