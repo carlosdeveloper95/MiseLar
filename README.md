@@ -11,6 +11,7 @@ com servidor Supabase (PostgreSQL + Auth). Toda a interface está em português 
 - `DECISOES.md` — pormenores decididos durante o desenvolvimento.
 - `PUBLICACAO.md` — builds, Play Console, TestFlight e segredos do GitHub.
 - `TESTES_INTERNOS.md` — roteiro para quem testa nos telemóveis.
+- `docs/guia_rececao/` — guia com prints para receber mercadoria.
 - `.github/workflows/` e `scripts/ci/` — testes e publicação automáticos.
 
 ## Requisitos
