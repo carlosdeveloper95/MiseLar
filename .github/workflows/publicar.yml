@@ -49,7 +49,10 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          # O lint do Android Gradle Plugin 9 usa APIs do Java 21 (com o 17 rebenta no
+          # lintVitalAnalyzeRelease dos plugins, ex. image_picker_android). O código continua
+          # compilado para Java 17 (compileOptions em android/app/build.gradle.kts).
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
