@@ -382,6 +382,12 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
 - **D8.9** Faixas de teste: **teste interno** da Play Console (até 100 contas Google, sem
   revisão da Google) e **testadores internos** do TestFlight (pessoas da equipa da App
   Store Connect, sem revisão da Apple). O roteiro de testes segue os critérios de aceitação.
+- **D8.10** Revisão a 360 dp (telemóveis pequenos, o tamanho das capturas da Play Store):
+  na confirmação da refeição, os botões passam a ficar um por cima do outro em ecrãs
+  estreitos (o texto "Servir mesmo assim" partia-se); nos custos, os segmentos passam a
+  "Refeição / Dia / Mês". O ecrã de entrada mostra o ícone da app em vez da letra "S".
+- **D8.11** O workflow Publicar confirma no APK o pacote, a versão e a permissão de
+  Internet, para o erro de D8.1 não voltar.
 
 ### Perguntas em aberto
 
