@@ -45,3 +45,18 @@ jobs:
       - name: Arrancar a Supabase local
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor,mailpit
       - run: supabase test db
+
+  funcoes:
+    name: Funções da Supabase (Deno)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: supabase/functions/ler-fatura
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check index.ts
+      - run: deno test

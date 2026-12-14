@@ -465,6 +465,13 @@
     // },
   },
 
+  // Funções da Supabase. ler-fatura exige sessão (JWT).
+  "functions": {
+    "ler-fatura": {
+      "verify_jwt": true
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
