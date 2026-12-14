@@ -300,3 +300,57 @@ D5.6 (inativos só ficam onde já estavam) e D5.8 (pratos do menu ordenados por 
   refeição que a criou, a anulação devolve essa quantidade como stock sem lote. Proposta:
   nessa fase, a contagem passa a ser a única forma de acertar e a anulação de uma refeição
   com faltas já acertadas fica recusada.
+
+## Fase 7 — Contagem, abate, alertas e consultas
+
+Respostas às perguntas da fase 6 (com "avança com as propostas"):
+
+- **P6.1 → mantém-se.** O FEFO continua a usar todos os lotes com stock, incluindo os fora de
+  validade; a confirmação da refeição avisa e o alerta "Fora de validade" leva ao abate.
+- **P6.2 → adotada.** Anular uma refeição (ou outro documento) com faltas sem lote é recusado
+  se, depois dela, uma contagem não anulada acertou a falta desse produto nesse armazém:
+  "Não é possível anular: a falta de stock desta refeição já foi acertada numa contagem.
+  Corrija com uma nova contagem." Anulando primeiro a contagem, a refeição já se anula.
+
+Decisões:
+
+- **D7.1 Contagem.** A data é sempre hoje. Um campo em branco é "não contei" e não mexe nesse
+  lote; só se cria `ajuste_contagem` pela diferença (contado − teórico). Guarda-se o teórico e
+  o contado de cada linha (`contagem_linhas`). Botão "Confere" copia o teórico de um produto.
+- **D7.2 Faltas na contagem.** Contar um produto (pelo menos uma linha) acerta a falta sem
+  lote desse produto nesse armazém para zero. O que se encontrou "sem lote" (ou de um produto
+  acrescentado à mão) entra num lote novo com código automático, sem validade nem preço.
+- **D7.3 Abate.** Um lote por abate, no máximo o stock desse lote no armazém. Motivo
+  obrigatório (Fora de validade, Estragado, Outro) e observação opcional (até 200 caracteres).
+  O ecrã propõe "Fora de validade" quando o lote já caducou e mostra primeiro os lotes
+  caducados.
+- **D7.4** Contagens e abates fazem-se e anulam-se por qualquer membro (cozinha incluída), no
+  detalhe do movimento (ecrã Movimentos). Os outros documentos anulam-se no seu histórico.
+- **D7.5 Alertas.** "Em falta por acertar" = saldo sem lote negativo num armazém; "Fora de
+  validade" = validade anterior a hoje; "A caducar" = caduca hoje ou nos próximos N dias
+  (Definições, 7 por omissão); "Abaixo do mínimo" = produto ativo com stock total (todos os
+  armazéns) abaixo do mínimo. Só lotes com stock positivo. Ordem: falta, fora de validade, a
+  caducar (pela validade), abaixo do mínimo (pelo nome). Cada alerta leva à ação: falta →
+  Contagem desse armazém; fora de validade → Abate desse lote; os outros → Stock.
+- **D7.6 Movimentos.** Filtros por datas (últimos 30 dias por omissão), armazém, tipo e
+  produto; mais recentes primeiro, de 100 em 100 ("Ver mais"). As anulações aparecem como
+  "Anulação · <tipo>".
+- **D7.7 Custos.** Custo = Σ (quantidade consumida × preço por unidade base do lote); refeições
+  anuladas não contam. Custo por pessoa = custo ÷ pessoas servidas (soma das linhas menu ×
+  pessoas), também nos totais por dia e por mês (média por pessoa servida e refeição). Lotes
+  sem preço contam 0 € e o relatório avisa quantos consumos estão nessa situação; os consumos
+  em falta (sem lote) também contam como "sem preço". Vistas: por refeição e por dia (um mês
+  de cada vez) e por mês (um ano de cada vez); o servidor aceita no máximo um ano por pedido.
+- **D7.8** Na contagem e no abate o armazém vem com o destino das transferências (a
+  Cozinha), ou o do alerta de onde se veio.
+- **D7.9** `documentos.criado_em` e `movimentos.registado_em` passam a usar `clock_timestamp()`
+  (hora real do registo), para a ordem entre documentos gravados na mesma transação ser certa.
+- **D7.10** Novo atalho no início: Contagem e Abater em Tarefas; Stock, Movimentos e Custos
+  numa nova secção Consultas.
+
+### Perguntas em aberto
+
+- **P7.1** O "custo por pessoa" é por pessoa servida em cada refeição. Um custo por utente e
+  por dia precisaria do número de utentes do lar, que a especificação não tem. Chega assim?
+- **P7.2** Os alertas "A caducar" e "Abaixo do mínimo" levam ao Stock. Quer que o "Abaixo do
+  mínimo" leve antes à Receção (só para a administração)?

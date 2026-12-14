@@ -24,6 +24,17 @@ abstract final class Rotas {
   static const menus = '/menus';
   static const menuNovo = '/menus/novo';
   static String menu(String id) => '/menus/$id';
+  static const contagem = '/contagem';
+  static const abate = '/abate';
+  static const movimentos = '/movimentos';
+  static const custos = '/custos';
+
+  /// Contagem de um armazém (vinda de um alerta de falta).
+  static String contagemDe(String armazemId) => '$contagem?armazem=$armazemId';
+
+  /// Abate de um lote (vindo de um alerta ou do stock).
+  static String abateDe({required String armazemId, required String loteId}) =>
+      '$abate?armazem=$armazemId&lote=$loteId';
 
   /// Rotas que se podem ver sem sessão iniciada.
   static const publicas = {entrar, criarConta};

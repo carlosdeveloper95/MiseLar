@@ -6,12 +6,13 @@ import '../../../core/router/rotas.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/utils/datas.dart';
 import '../../../core/widgets/atalho.dart';
-import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
+import '../../alertas/presentation/alertas_providers.dart';
+import '../../alertas/presentation/cartao_alertas.dart';
 import '../../instituicoes/presentation/sessao_provider.dart';
 
-/// Ecrã inicial: atalhos para as tarefas e, na fase 7, os alertas de
-/// validade e de stock.
+/// Ecrã inicial: atalhos para as tarefas, alertas de validade e de stock,
+/// consultas e catálogo.
 class EcraInicio extends ConsumerWidget {
   const EcraInicio({super.key});
 
@@ -37,7 +38,10 @@ class EcraInicio extends ConsumerWidget {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          onRefresh: () => ref.read(sessaoProvider.notifier).recarregar(),
+          onRefresh: () async {
+            ref.invalidate(alertasProvider);
+            await ref.read(sessaoProvider.notifier).recarregar();
+          },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
@@ -85,10 +89,41 @@ class EcraInicio extends ConsumerWidget {
                           aoTocar: () => context.push(Rotas.transferencia),
                         ),
                         Atalho(
+                          icone: Icons.fact_check_outlined,
+                          titulo: 'Contagem',
+                          subtitulo: 'Acertar o stock',
+                          aoTocar: () => context.push(Rotas.contagem),
+                        ),
+                        Atalho(
+                          icone: Icons.delete_sweep_outlined,
+                          titulo: 'Abater',
+                          subtitulo: 'Estragado ou fora de validade',
+                          aoTocar: () => context.push(Rotas.abate),
+                        ),
+                      ],
+                    ),
+                    const TituloSecao('Alertas'),
+                    const CartaoAlertas(),
+                    const TituloSecao('Consultas'),
+                    GrelhaAtalhos(
+                      atalhos: [
+                        Atalho(
                           icone: Icons.inventory_outlined,
                           titulo: 'Stock',
                           subtitulo: 'O que há e onde',
                           aoTocar: () => context.push(Rotas.stock),
+                        ),
+                        Atalho(
+                          icone: Icons.receipt_long_outlined,
+                          titulo: 'Movimentos',
+                          subtitulo: 'Entradas e saídas',
+                          aoTocar: () => context.push(Rotas.movimentos),
+                        ),
+                        Atalho(
+                          icone: Icons.euro_rounded,
+                          titulo: 'Custos',
+                          subtitulo: 'Das refeições',
+                          aoTocar: () => context.push(Rotas.custos),
                         ),
                       ],
                     ),
@@ -120,15 +155,6 @@ class EcraInicio extends ConsumerWidget {
                           aoTocar: () => context.push(Rotas.armazens),
                         ),
                       ],
-                    ),
-                    const TituloSecao('Alertas'),
-                    const Card(
-                      child: EstadoVazio(
-                        icone: Icons.check_circle_outline_rounded,
-                        titulo: 'Sem alertas',
-                        texto: 'Aqui aparecem os produtos a caducar, fora de validade, '
-                            'abaixo do mínimo ou em falta.',
-                      ),
                     ),
                   ],
                 ),

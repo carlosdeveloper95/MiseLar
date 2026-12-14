@@ -81,4 +81,16 @@ void main() {
     expect(ir(Rotas.refeicao, sessao: cozinha), isNull);
     expect(ir(Rotas.refeicoes, sessao: cozinha), isNull);
   });
+
+  test('contagem, abate, movimentos e custos abrem para a cozinha', () {
+    final cozinha = AsyncData(_sessao(perfil: Perfil.cozinha));
+    for (final r in [Rotas.contagem, Rotas.abate, Rotas.movimentos, Rotas.custos]) {
+      expect(ir(r, sessao: cozinha), isNull, reason: r);
+    }
+  });
+
+  test('atalhos dos alertas levam o armazém e o lote', () {
+    expect(Rotas.contagemDe('a1'), '/contagem?armazem=a1');
+    expect(Rotas.abateDe(armazemId: 'a1', loteId: 'l1'), '/abate?armazem=a1&lote=l1');
+  });
 }

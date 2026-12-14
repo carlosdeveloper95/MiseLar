@@ -42,6 +42,12 @@ supabase status
 
 O Supabase Studio (interface web da base de dados) fica em http://127.0.0.1:54323.
 
+Depois de atualizar o código (`git pull`), aplicar só as migrações novas, sem perder os dados locais:
+
+```bash
+supabase migration up
+```
+
 Apagar a base de dados local e voltar a aplicar todas as migrações (perde os dados locais):
 
 ```bash
@@ -104,6 +110,9 @@ flutter test
 3. Em **Definições → Pessoas e convites**, convide a equipa por email com o perfil
    **Administração** ou **Cozinha**.
 4. A pessoa convidada cria conta com esse email e entra logo na instituição.
+5. Em **Definições → Armazéns**, escolha onde se recebe a mercadoria e o destino das
+   transferências (a Cozinha, de onde saem as refeições); em **Definições**, os dias de aviso
+   de validade dos alertas.
 
 ## Projeto Supabase alojado (produção)
 

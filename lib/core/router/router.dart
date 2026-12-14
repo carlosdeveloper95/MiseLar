@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/abate/presentation/ecra_abate.dart';
 import '../../features/armazens/presentation/ecra_armazens.dart';
 import '../../features/autenticacao/presentation/ecra_criar_conta.dart';
 import '../../features/autenticacao/presentation/ecra_entrar.dart';
+import '../../features/contagem/presentation/ecra_contagem.dart';
+import '../../features/custos/presentation/ecra_custos.dart';
 import '../../features/inicio/presentation/ecra_inicio.dart';
 import '../../features/instituicoes/domain/sessao.dart';
 import '../../features/instituicoes/presentation/ecra_a_carregar.dart';
@@ -14,6 +17,7 @@ import '../../features/instituicoes/presentation/ecra_equipa.dart';
 import '../../features/instituicoes/presentation/sessao_provider.dart';
 import '../../features/menus/presentation/ecra_menu.dart';
 import '../../features/menus/presentation/ecra_menus.dart';
+import '../../features/movimentos/presentation/ecra_movimentos.dart';
 import '../../features/pratos/presentation/ecra_prato.dart';
 import '../../features/pratos/presentation/ecra_pratos.dart';
 import '../../features/produtos/presentation/ecra_produto.dart';
@@ -105,6 +109,19 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, _) => const EcraServirRefeicao(),
             routes: [GoRoute(path: 'historico', builder: (_, _) => const EcraRefeicoes())],
           ),
+          GoRoute(
+            path: 'contagem',
+            builder: (_, estado) => EcraContagem(armazemId: estado.uri.queryParameters['armazem']),
+          ),
+          GoRoute(
+            path: 'abate',
+            builder: (_, estado) => EcraAbate(
+              armazemId: estado.uri.queryParameters['armazem'],
+              loteId: estado.uri.queryParameters['lote'],
+            ),
+          ),
+          GoRoute(path: 'movimentos', builder: (_, _) => const EcraMovimentos()),
+          GoRoute(path: 'custos', builder: (_, _) => const EcraCustos()),
           GoRoute(
             path: 'pratos',
             builder: (_, _) => const EcraPratos(),
