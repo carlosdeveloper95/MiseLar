@@ -142,7 +142,25 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
    de entrada e já não consegue entrar com aquele email. **A** deixa de ver essa pessoa na
    Equipa, e no histórico o que ela registou aparece como "Registada por **Conta apagada**".
 
-## 11. Uso no dia a dia
+## 11. Importar de Excel
+
+1. **A**: *Definições → Importar de Excel → Descarregar modelo*. → No telemóvel abre a
+   folha de partilha com `modelo_importacao_stocklar.xlsx`; na web o ficheiro descarrega.
+   Abre no Excel com as folhas Instruções, Armazéns, Produtos, Pratos e Menus.
+2. **A**: *Escolher ficheiro* → o modelo sem nada preenchido. → "O ficheiro não tem dados
+   para importar."
+3. **A**: escolher `docs/exemplos/dados_teste_importacao.xlsx` (numa instituição de
+   teste). → Mostra "Armazéns: 1 novo, 2 atualizados", "Produtos: 49 novos", "Pratos: 12
+   novos", "Menus: 4 novos". Nada foi gravado ainda.
+4. **A**: no Excel, trocar num prato um produto por um que não existe (por exemplo
+   "Batata doce") e escolher outra vez. → Erro com a folha e a linha; *Importar* fica
+   desligado e nada é gravado.
+5. **A**: escolher o ficheiro certo → *Importar*. → "Importação concluída."; Produtos,
+   Pratos, Menus e Armazéns mostram os dados (com os alergénios nos pratos e menus).
+6. **A**: importar o mesmo ficheiro outra vez. → Só "atualizados", sem nada repetido.
+7. **C**: em *Definições* não aparece *Importar de Excel*.
+
+## 12. Uso no dia a dia
 
 - Sem rede (modo de avião): a app mostra uma mensagem simples em português; com a rede de
   volta, tentar outra vez funciona.

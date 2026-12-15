@@ -137,6 +137,11 @@ flutter test
 5. Em **Definições → Armazéns**, escolha onde se recebe a mercadoria e o destino das
    transferências (a Cozinha, de onde saem as refeições); em **Definições**, os dias de aviso
    de validade dos alertas.
+6. Para trazer o catálogo de uma vez, **Definições → Importar de Excel**: descarregue o
+   modelo, preencha-o e escolha o ficheiro (só a Administração). Há um exemplo completo em
+   `docs/exemplos/dados_teste_importacao.xlsx`. O modelo e o exemplo são gerados por
+   `python3 scripts/modelo_importacao.py` (precisa de `pip install openpyxl`); depois de
+   mudar o script, corra-o e faça commit dos dois `.xlsx`.
 
 ## Projeto Supabase alojado (produção)
 

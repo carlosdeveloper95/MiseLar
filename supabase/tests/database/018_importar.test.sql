@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(31);
+select plan(32);
 
 select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
 select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
@@ -94,6 +94,18 @@ select is((:'r'::jsonb) -> 'erros', '[{"folha": "Produtos", "linha": 7, "mensage
 select public.definir_produto_ativo((select id from public.produtos where nome = 'Leite'), false);
 select public.importar_catalogo('{"produtos": [{"linha": 2, "nome": "Leite", "categoria": "Bebidas", "unidade": "L", "alergenios": ["leite"], "embalagens": []}]}'::jsonb, true) as r \gset
 select is((select categoria || ' ' || ativo::text from public.produtos where nome = 'Leite'), 'Bebidas false', 'desativado continua desativado');
+
+-- Um produto ou prato do ficheiro que falhou: os que o usam apontam para a linha com o erro.
+select public.importar_catalogo('{
+  "produtos": [{"linha": 4, "nome": "Batata doce", "unidade": "kgs", "alergenios": [], "embalagens": []}],
+  "pratos": [{"linha": 6, "nome": "Puré doce", "tipo": "prato", "ingredientes": [{"linha": 6, "produto": "batata doce", "quantidade": 100, "unidade": "g"}]}],
+  "menus": [{"linha": 3, "nome": "Outono", "pratos": [{"linha": 3, "prato": "PURÉ DOCE"}]}]
+}'::jsonb, false) as r \gset
+select is((:'r'::jsonb) -> 'erros', '[
+  {"folha": "Produtos", "linha": 4, "mensagem": "A unidade «kgs» não existe. Use kg, L ou un."},
+  {"folha": "Pratos", "linha": 6, "mensagem": "O produto «batata doce» tem erros na folha Produtos."},
+  {"folha": "Menus", "linha": 3, "mensagem": "O prato «PURÉ DOCE» tem erros na folha Pratos."}
+]', 'o que falhou no ficheiro não aparece como inexistente');
 
 -- Demasiadas linhas.
 select throws_ok(

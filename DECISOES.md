@@ -512,3 +512,46 @@ Cozinha). Desenho aprovado em `docs/superpowers/specs/2026-12-14-gerir-utilizado
   expirado e de palavra-passe igual à anterior têm mensagens próprias.
 - Depois de apagar a conta, a saída da sessão é recusada pelo servidor (a conta já não
   existe), mas a app limpa a sessão e volta a *Entrar* na mesma (verificado no browser).
+
+## Importar de Excel
+
+Pedido: importar produtos (e também armazéns, pratos e menus) de uma folha de Excel, com
+um modelo e dados de teste. Desenho aprovado em
+`docs/superpowers/specs/2026-12-15-importar-excel-design.md`.
+
+- **DE.1** Só a **Administração** importa (*Definições → Importar de Excel*). Antes de
+  gravar, a app mostra o que muda em cada folha e os erros por linha; com algum erro,
+  **nada** é gravado. A importação nunca apaga nem desativa.
+- **DE.2** A app lê o `.xlsx` e verifica o formato (cabeçalhos, números, unidades, tipos,
+  alergénios); erros de leitura **não** vão ao servidor. O servidor
+  (`importar_catalogo`) verifica as referências e grava pelas mesmas funções da app
+  (`guardar_produto`, `guardar_prato`, `guardar_menu`).
+- **DE.3** Num produto que já existe, as embalagens do ficheiro acrescentam-se ou mudam
+  de unidades; uma que estava **desativada** e volta a aparecer no ficheiro é **reativada**.
+  As outras ficam como estão.
+- **DE.4** Um armazém repetido no ficheiro é recusado pela app ("O armazém «X» está
+  repetido."). Num produto em várias linhas (uma por embalagem), só se compara a
+  **Unidade**; categoria, stock mínimo e alergénios vêm da primeira linha.
+- **DE.5** Quando um prato usa um produto do ficheiro que tem erros (ou um menu usa um
+  prato do ficheiro com erros), a mensagem diz "O produto «X» tem erros na folha
+  Produtos." em vez de "não existe".
+- **DE.6** Um ficheiro sem linhas de dados (o modelo por preencher) dá "O ficheiro não tem
+  dados para importar." Mostram-se até **20** erros e depois "E mais N erros."
+- **DE.7** A app aceita ficheiros cujas folhas o Excel guarda em caminho absoluto (como os
+  gerados por algumas ferramentas, por exemplo o openpyxl), que o pacote `excel` sozinho
+  não lia.
+- **DE.8** O modelo vazio vem dentro da app (`assets/modelos/modelo_importacao.xlsx`):
+  *Descarregar modelo* partilha-o no telemóvel e descarrega-o na web, com o nome
+  `modelo_importacao_stocklar.xlsx`. Os dados de teste (3 armazéns, 49 produtos, 12 pratos,
+  4 menus) estão em `docs/exemplos/dados_teste_importacao.xlsx`; os dois ficheiros são
+  gerados por `python3 scripts/modelo_importacao.py`.
+
+### Decisões de execução
+
+- O pacote `excel` (4.0.6, o mais recente) obriga a versões mais antigas de `archive`,
+  `image` e `xml`; a análise e todos os testes passam.
+- A correção das mensagens (DE.5) vem numa migração nova
+  (`20261215110000_importar_catalogo_mensagens.sql`) e não na primeira, para o caso de esta
+  já ter sido aplicada no servidor de produção.
+- Se a base mudar entre a verificação e o *Importar* e aparecerem erros, o ecrã mostra-os
+  em vez de "Importação concluída."
