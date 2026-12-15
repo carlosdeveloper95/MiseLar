@@ -14,6 +14,18 @@ const linhasMaximas = 3000;
 const _unidadesProduto = {'kg': 'kg', 'l': 'L', 'un': 'un'};
 const _unidadesIngrediente = {'g': 'g', 'kg': 'kg', 'ml': 'ml', 'l': 'L', 'un': 'un'};
 const _tipos = {'sopa', 'prato', 'sobremesa', 'outro'};
+const _errosExcel = {
+  '#NULL!',
+  '#DIV/0!',
+  '#VALUE!',
+  '#REF!',
+  '#NAME?',
+  '#NUM!',
+  '#N/A',
+  '#GETTING_DATA',
+  '#SPILL!',
+  '#CALC!',
+};
 
 String _normalizar(String s) => semAcentos(s.trim().toLowerCase()).replaceAll(RegExp(r'\s+'), ' ');
 
@@ -69,6 +81,9 @@ CatalogoLido lerCatalogo(Uint8List bytes) {
   if (linhas > linhasMaximas) return soErro('O ficheiro tem demasiadas linhas (máximo 3000).');
 
   final leitor = _Leitor();
+  for (final f in folhas.values) {
+    f.tirarCelulasInvalidas(leitor.erros);
+  }
   final dados = <String, dynamic>{
     'armazens': leitor.armazens(folhas['armazens']),
     'produtos': leitor.produtos(folhas['produtos']),
@@ -80,15 +95,19 @@ CatalogoLido lerCatalogo(Uint8List bytes) {
 
 /// Uma folha: o nome a mostrar, as colunas pelo cabeçalho e as linhas com dados.
 class _Folha {
-  _Folha(this.nome, this.colunas, this.linhas);
+  _Folha(this.nome, this.colunas, this.rotulos, this.linhas);
 
   factory _Folha.de(String nome, Sheet folha) {
     final rows = folha.rows;
     final colunas = <String, int>{};
+    final rotulos = <int, String>{};
     if (rows.isNotEmpty) {
       for (var c = 0; c < rows.first.length; c++) {
         final t = _texto(rows.first[c]?.value);
-        if (t != null) colunas.putIfAbsent(_normalizar(t), () => c);
+        if (t != null) {
+          colunas.putIfAbsent(_normalizar(t), () => c);
+          rotulos[c] = t;
+        }
       }
     }
     final linhas = <_Linha>[];
@@ -97,12 +116,44 @@ class _Folha {
       if (valores.every((v) => _texto(v) == null)) continue;
       linhas.add(_Linha(r + 1, valores));
     }
-    return _Folha(nome, colunas, linhas);
+    return _Folha(nome, colunas, rotulos, linhas);
   }
 
   final String nome;
   final Map<String, int> colunas;
+
+  /// O cabeçalho de cada coluna, tal como está escrito (para as mensagens).
+  final Map<int, String> rotulos;
   final List<_Linha> linhas;
+
+  /// O pacote excel não lê o resultado das fórmulas numéricas, e os erros do Excel
+  /// (#REF!, #N/A…) chegam como texto. Uma linha com uma destas células dá erro e
+  /// não é lida, para não aparecerem também mensagens enganadoras sobre ela.
+  void tirarCelulasInvalidas(List<ErroImportacao> erros) {
+    linhas.removeWhere((l) {
+      for (var c = 0; c < l.valores.length; c++) {
+        final rotulo = rotulos[c];
+        if (rotulo == null) continue;
+        final v = l.valores[c];
+        if (v is FormulaCellValue) {
+          erros.add(
+            ErroImportacao(
+              nome,
+              l.numero,
+              'A coluna «$rotulo» tem uma fórmula. Escreva só o valor (copiar e colar valores).',
+            ),
+          );
+          return true;
+        }
+        final t = _texto(v);
+        if (t != null && _errosExcel.contains(t.toUpperCase())) {
+          erros.add(ErroImportacao(nome, l.numero, 'A coluna «$rotulo» tem um erro do Excel ($t).'));
+          return true;
+        }
+      }
+      return false;
+    });
+  }
 
   CellValue? valor(_Linha l, String coluna) {
     final c = colunas[coluna];
@@ -218,13 +269,15 @@ class _Leitor {
         }
         final alergenios = _alergenios(f, l);
         if (alergenios == null) continue;
+        // Uma coluna opcional que não está na folha não vai no JSON: num produto que
+        // já existe, o servidor mantém o valor atual (não o apaga).
         produto = {
           'linha': l.numero,
           'nome': nome,
-          'categoria': f.texto(l, 'categoria'),
+          if (f.colunas.containsKey('categoria')) 'categoria': f.texto(l, 'categoria'),
           'unidade': unidade,
-          'stock_minimo': minimo,
-          'alergenios': alergenios,
+          if (f.colunas.containsKey('stock minimo')) 'stock_minimo': minimo,
+          if (f.colunas.containsKey('alergenios')) 'alergenios': alergenios,
           'embalagens': <Map<String, dynamic>>[],
         };
         porNome[_normalizar(nome)] = produto;
@@ -272,7 +325,11 @@ class _Leitor {
 
   List<Map<String, dynamic>> pratos(_Folha? f) {
     final porNome = <String, Map<String, dynamic>>{};
-    if (!_temColunas(f, [('prato', 'Prato'), ('produto', 'Produto'), ('quantidade por pessoa', 'Quantidade por pessoa')])) {
+    if (!_temColunas(f, [
+      ('prato', 'Prato'),
+      ('produto', 'Produto'),
+      ('quantidade por pessoa', 'Quantidade por pessoa'),
+    ])) {
       return [];
     }
     for (final l in f!.linhas) {
@@ -315,7 +372,12 @@ class _Leitor {
         _erro(f, l.numero, 'A unidade «$textoUnidade» não existe. Use g, kg, ml, L ou un.');
         continue;
       }
-      (prato['ingredientes'] as List).add({'linha': l.numero, 'produto': produto, 'quantidade': quantidade, 'unidade': unidade});
+      (prato['ingredientes'] as List).add({
+        'linha': l.numero,
+        'produto': produto,
+        'quantidade': quantidade,
+        'unidade': unidade,
+      });
     }
     for (final p in porNome.values) {
       if (p['tipo'] == null) _erro(f, p['linha'] as int, 'Falta o tipo do prato «${p['nome']}».');

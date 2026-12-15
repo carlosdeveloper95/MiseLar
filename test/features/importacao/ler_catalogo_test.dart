@@ -19,6 +19,7 @@ Uint8List xlsx(Map<String, List<List<Object?>>> folhas) {
             null => null,
             int() => IntCellValue(v),
             double() => DoubleCellValue(v),
+            CellValue() => v,
             _ => TextCellValue('$v'),
           },
       ]);
@@ -239,6 +240,39 @@ void main() {
     }));
     expect(vazio.erros, isEmpty);
     expect(vazio.vazio, isTrue);
+  });
+
+  test('colunas opcionais que não estão na folha não vão no JSON (o servidor mantém o valor)', () {
+    final c = lerCatalogo(xlsx({
+      'Produtos': [
+        ['Nome', 'Unidade', 'Embalagem', 'Unidades por embalagem'],
+        ['Arroz', 'kg', 'Saco 5 kg', 5],
+      ],
+    }));
+    expect(mensagens(c), isEmpty);
+    final produto = (c.dados['produtos'] as List).single as Map<String, dynamic>;
+    expect(produto.keys, isNot(contains('categoria')));
+    expect(produto.keys, isNot(contains('stock_minimo')));
+    expect(produto.keys, isNot(contains('alergenios')));
+    expect(produto['embalagens'], [
+      {'linha': 2, 'designacao': 'Saco 5 kg', 'fator': 5},
+    ]);
+  });
+
+  test('células com fórmulas ou erros do Excel dão uma mensagem clara', () {
+    final c = lerCatalogo(xlsx({
+      'Produtos': [
+        _cabProdutos,
+        ['Arroz', 'Mercearia', 'kg', FormulaCellValue('5*2'), null, null, null],
+        ['#REF!', 'Mercearia', 'kg', null, null, null, null],
+        ['Leite', 'Laticínios', 'L', null, null, null, null],
+      ],
+    }));
+    expect(mensagens(c), [
+      'Produtos|2|A coluna «Stock mínimo» tem uma fórmula. Escreva só o valor (copiar e colar valores).',
+      'Produtos|3|A coluna «Nome» tem um erro do Excel (#REF!).',
+    ]);
+    expect([for (final p in c.dados['produtos'] as List) p['nome']], ['Leite']);
   });
 
   test('o erro mostra a folha e a linha', () {

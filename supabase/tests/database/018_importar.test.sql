@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(32);
+select plan(36);
 
 select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
 select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
@@ -106,6 +106,21 @@ select is((:'r'::jsonb) -> 'erros', '[
   {"folha": "Pratos", "linha": 6, "mensagem": "O produto «batata doce» tem erros na folha Produtos."},
   {"folha": "Menus", "linha": 3, "mensagem": "O prato «PURÉ DOCE» tem erros na folha Pratos."}
 ]', 'o que falhou no ficheiro não aparece como inexistente');
+
+-- Colunas que não vieram no ficheiro: o produto que já existe mantém esses valores.
+select public.importar_catalogo('{"produtos": [{"linha": 2, "nome": "Farinha", "categoria": "Mercearia", "unidade": "kg", "stock_minimo": 5, "alergenios": ["gluten"], "embalagens": []}]}'::jsonb, true);
+select public.importar_catalogo('{"produtos": [{"linha": 2, "nome": "farinha", "unidade": "kg", "embalagens": [{"linha": 2, "designacao": "Saco 25 kg", "fator": 25}]}]}'::jsonb, true) as r \gset
+select is((:'r'::jsonb) -> 'erros', '[]', 'sem as colunas opcionais: sem erros');
+select is((select categoria || ' ' || stock_minimo::text || ' ' || alergenios::text from public.produtos where nome = 'Farinha'),
+  'Mercearia 5.0000 {gluten}', 'sem as colunas opcionais: categoria, stock mínimo e alergénios ficam');
+
+-- Erros do próprio Postgres (limites das colunas) chegam em português.
+select public.importar_catalogo(format('{"armazens": [{"linha": 4, "nome": "%s"}]}', repeat('a', 101))::jsonb, false) as r \gset
+select is((:'r'::jsonb) -> 'erros', '[{"folha": "Armazéns", "linha": 4, "mensagem": "Há um texto demasiado comprido ou um valor fora dos limites."}]',
+  'nome demasiado comprido: mensagem em português');
+select public.importar_catalogo('{"produtos": [{"linha": 5, "nome": "Sal grosso", "unidade": "kg", "stock_minimo": 1e15, "embalagens": []}]}'::jsonb, false) as r \gset
+select is((:'r'::jsonb) -> 'erros', '[{"folha": "Produtos", "linha": 5, "mensagem": "Há um número demasiado grande."}]',
+  'número demasiado grande: mensagem em português');
 
 -- Demasiadas linhas.
 select throws_ok(

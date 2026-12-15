@@ -545,6 +545,16 @@ um modelo e dados de teste. Desenho aprovado em
   `modelo_importacao_stocklar.xlsx`. Os dados de teste (3 armazéns, 49 produtos, 12 pratos,
   4 menus) estão em `docs/exemplos/dados_teste_importacao.xlsx`; os dois ficheiros são
   gerados por `python3 scripts/modelo_importacao.py`.
+- **DE.9** Num produto que já existe, uma coluna opcional que **não está na folha**
+  (Categoria, Stock mínimo ou Alergénios) deixa esse valor como está. Uma **célula vazia**
+  numa coluna que existe continua a querer dizer "fica vazio", como diz o desenho
+  (por exemplo, apaga os alergénios).
+- **DE.10** Células com **fórmulas** numéricas ou com **erros do Excel** (#REF!, #N/A…) dão
+  "A coluna «X» tem uma fórmula. Escreva só o valor (copiar e colar valores)." ou "…tem um
+  erro do Excel (#REF!)." e essa linha não é lida.
+- **DE.11** Os erros do próprio servidor numa linha (texto demasiado comprido, número
+  demasiado grande, valor fora dos limites) aparecem numa frase simples em português,
+  nunca na mensagem técnica.
 
 ### Decisões de execução
 
@@ -555,3 +565,5 @@ um modelo e dados de teste. Desenho aprovado em
   já ter sido aplicada no servidor de produção.
 - Se a base mudar entre a verificação e o *Importar* e aparecerem erros, o ecrã mostra-os
   em vez de "Importação concluída."
+- As correções DE.9 a DE.11 vêm noutra migração nova
+  (`20261215120000_importar_catalogo_correcoes.sql`), pela mesma razão.
