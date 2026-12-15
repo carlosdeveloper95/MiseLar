@@ -19,7 +19,13 @@ void main() {
   setUpAll(() => registerFallbackValue(const Produto(nome: '', unidadeBase: Unidade.kg)));
   setUp(() => repo = _RepoFalso());
 
-  Future<void> abrir(WidgetTester tester, {Produto? produto, bool soLeitura = false}) async {
+  Future<void> abrir(
+    WidgetTester tester, {
+    Produto? produto,
+    bool soLeitura = false,
+    String? nomeInicial,
+    Unidade? unidadeInicial,
+  }) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -31,7 +37,12 @@ void main() {
         ],
         child: MaterialApp(
           theme: TemaApp.claro(),
-          home: FormularioProduto(produto: produto, soLeitura: soLeitura),
+          home: FormularioProduto(
+            produto: produto,
+            soLeitura: soLeitura,
+            nomeInicial: nomeInicial,
+            unidadeInicial: unidadeInicial,
+          ),
         ),
       ),
     );
@@ -39,6 +50,47 @@ void main() {
   }
 
   Finder campo(String rotulo) => find.widgetWithText(TextFormField, rotulo);
+
+  testWidgets('com dados iniciais preenche o nome e a unidade', (tester) async {
+    await abrir(tester, nomeInicial: 'Leite uht mg 1l', unidadeInicial: Unidade.l);
+    expect(tester.widget<TextFormField>(campo('Nome')).controller!.text, 'Leite uht mg 1l');
+    when(() => repo.guardar(any())).thenAnswer((_) async => 'p9');
+    when(() => repo.obter('p9')).thenAnswer((_) async => const Produto(id: 'p9', nome: 'Leite', unidadeBase: Unidade.l));
+    await tester.tap(find.text('Criar produto'));
+    await tester.pumpAndSettle();
+    final guardado = verify(() => repo.guardar(captureAny())).captured.single as Produto;
+    expect(guardado.unidadeBase, Unidade.l);
+  });
+
+  testWidgets('ao criar devolve o produto', (tester) async {
+    when(() => repo.guardar(any())).thenAnswer((_) async => 'p9');
+    when(() => repo.obter('p9')).thenAnswer((_) async => const Produto(id: 'p9', nome: 'Leite', unidadeBase: Unidade.l));
+    Object? devolvido = 'nada';
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          repositorioProdutosProvider.overrideWithValue(repo),
+          categoriasProvider.overrideWith((ref) async => ['Mercearia']),
+        ],
+        child: MaterialApp(
+          theme: TemaApp.claro(),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async => devolvido = await Navigator.of(context).push<Produto>(
+                MaterialPageRoute(builder: (_) => const FormularioProduto(nomeInicial: 'Leite', unidadeInicial: Unidade.l)),
+              ),
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('abrir'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Criar produto'));
+    await tester.pumpAndSettle();
+    expect(devolvido, isA<Produto>().having((p) => p.id, 'id', 'p9'));
+  });
 
   testWidgets('não guarda sem nome nem unidade base', (tester) async {
     await abrir(tester);

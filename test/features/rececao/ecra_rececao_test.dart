@@ -10,6 +10,7 @@ import 'package:stocklar/core/utils/numeros.dart';
 import 'package:stocklar/features/armazens/domain/armazem.dart';
 import 'package:stocklar/features/produtos/domain/produto.dart';
 import 'package:stocklar/features/produtos/domain/unidade.dart';
+import 'package:stocklar/features/produtos/presentation/ecra_produto.dart';
 import 'package:stocklar/features/produtos/presentation/produtos_providers.dart';
 import 'package:stocklar/features/rececao/data/leitor_faturas.dart';
 import 'package:stocklar/features/rececao/data/repositorio_rececao.dart';
@@ -70,6 +71,8 @@ const _armazens = [
 void main() {
   late _RepoFalso repo;
   late _LeitorFalso leitor;
+  late List<({String nome, Unidade? unidade})> pedidos;
+  Produto? criado;
 
   setUpAll(() {
     registerFallbackValue(Uint8List(0));
@@ -81,6 +84,8 @@ void main() {
   setUp(() {
     repo = _RepoFalso();
     leitor = _LeitorFalso();
+    pedidos = [];
+    criado = null;
   });
 
   void faturaLida(FaturaLida f) {
@@ -112,6 +117,10 @@ void main() {
           produtosProvider.overrideWith((ref) async => [_arroz, _batata]),
           leitorFaturasProvider.overrideWithValue(leitor),
           escolherFaturaProvider.overrideWithValue((_) async => (bytes: Uint8List.fromList([1, 2, 3]), tipo: 'image/jpeg')),
+          criarProdutoProvider.overrideWithValue((_, {required nome, unidade}) async {
+            pedidos.add((nome: nome, unidade: unidade));
+            return criado;
+          }),
         ],
         child: MaterialApp(
           theme: TemaApp.claro(),
@@ -297,7 +306,8 @@ void main() {
     expect(find.text('LEITE UHT MG 1L'), findsOneWidget);
     expect(find.text('Por associar'), findsOneWidget);
     expect(find.text('Na fatura: 6 UN · Total ${formatarEuros(d('2.5'))}'), findsOneWidget);
-    expect(find.text('Escolher produto'), findsOneWidget);
+    expect(find.text('Associar a produto'), findsOneWidget);
+    expect(find.text('Criar produto'), findsOneWidget);
     expect(find.text('Tirar'), findsOneWidget);
   });
 
@@ -355,13 +365,35 @@ void main() {
     faturaLida(_faturaExemplo());
     await abrir(tester);
     await lerFatura(tester);
-    await tester.tap(find.text('Escolher produto'));
+    await tester.tap(find.text('Associar a produto'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Batata').last);
     await tester.pumpAndSettle();
     expect(find.text('Por associar'), findsNothing);
     expect(find.text('Na fatura: LEITE UHT MG 1L · 6 UN · Total ${formatarEuros(d('2.5'))}'), findsOneWidget);
     expect(campo('Quantidade (kg)'), findsNWidgets(2));
+  });
+
+  testWidgets('criar produto numa linha amarela', (tester) async {
+    faturaLida(_faturaExemplo());
+    criado = const Produto(id: 'p9', nome: 'Leite uht mg 1l', unidadeBase: Unidade.un);
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Criar produto'));
+    await tester.pumpAndSettle();
+    expect(pedidos, [(nome: 'Leite uht mg 1l', unidade: Unidade.un)]);
+    expect(find.text('Por associar'), findsNothing);
+    expect(find.text('Leite uht mg 1l'), findsOneWidget);
+  });
+
+  testWidgets('cancelar a criação deixa a linha amarela', (tester) async {
+    faturaLida(_faturaExemplo());
+    criado = null;
+    await abrir(tester);
+    await lerFatura(tester);
+    await tester.tap(find.text('Criar produto'));
+    await tester.pumpAndSettle();
+    expect(find.text('Por associar'), findsOneWidget);
   });
 
   testWidgets('trocar o produto de uma linha lida mantém o artigo da fatura para aprender', (tester) async {

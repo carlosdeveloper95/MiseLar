@@ -58,11 +58,24 @@ class _LinhaEmbalagem {
   }
 }
 
+/// Abre o formulário de produto novo já preenchido e devolve o produto criado
+/// (ou null se a pessoa voltar atrás). Nos testes troca-se por uma função falsa.
+final criarProdutoProvider =
+    Provider<Future<Produto?> Function(BuildContext, {required String nome, Unidade? unidade})>(
+  (ref) => (context, {required nome, unidade}) => Navigator.of(context).push<Produto>(
+        MaterialPageRoute(builder: (_) => FormularioProduto(nomeInicial: nome, unidadeInicial: unidade)),
+      ),
+);
+
 class FormularioProduto extends ConsumerStatefulWidget {
-  const FormularioProduto({super.key, this.produto, this.soLeitura = false});
+  const FormularioProduto({super.key, this.produto, this.soLeitura = false, this.nomeInicial, this.unidadeInicial});
 
   final Produto? produto;
   final bool soLeitura;
+
+  /// Só num produto novo: valores com que o formulário abre (por exemplo, lidos de uma fatura).
+  final String? nomeInicial;
+  final Unidade? unidadeInicial;
 
   @override
   ConsumerState<FormularioProduto> createState() => _FormularioProdutoState();
@@ -70,13 +83,13 @@ class FormularioProduto extends ConsumerStatefulWidget {
 
 class _FormularioProdutoState extends ConsumerState<FormularioProduto> {
   final _form = GlobalKey<FormState>();
-  late final _nome = TextEditingController(text: widget.produto?.nome ?? '');
+  late final _nome = TextEditingController(text: widget.produto?.nome ?? widget.nomeInicial ?? '');
   late final _categoria = TextEditingController(text: widget.produto?.categoria ?? '');
   final _focoCategoria = FocusNode();
   late final _stockMinimo = TextEditingController(
     text: widget.produto?.stockMinimo == null ? '' : formatarDecimal(widget.produto!.stockMinimo!, casas: 4),
   );
-  late Unidade? _unidade = widget.produto?.unidadeBase;
+  late Unidade? _unidade = widget.produto?.unidadeBase ?? widget.unidadeInicial;
   late final Set<Alergenio> _alergenios = {...?widget.produto?.alergenios};
   late final List<_LinhaEmbalagem> _embalagens = [
     for (final e in widget.produto?.embalagensAtivas ?? const <Embalagem>[])
@@ -123,9 +136,18 @@ class _FormularioProdutoState extends ConsumerState<FormularioProduto> {
       ref.invalidate(produtosProvider);
       ref.invalidate(categoriasProvider);
       ref.invalidate(produtoProvider(id));
+      // Um produto novo volta para quem abriu o formulário (por exemplo, a receção).
+      Produto? guardado;
+      if (_novo) {
+        try {
+          guardado = await ref.read(repositorioProdutosProvider).obter(id);
+        } catch (_) {
+          guardado = null;
+        }
+      }
       if (!mounted) return;
       mostrarMensagem(context, 'Produto "${produto.nome.trim()}" guardado.');
-      Navigator.of(context).maybePop();
+      Navigator.of(context).maybePop(guardado);
     } catch (e) {
       if (mounted) mostrarErro(context, e);
     } finally {

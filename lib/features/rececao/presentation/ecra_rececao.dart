@@ -17,12 +17,14 @@ import '../../armazens/domain/armazem.dart';
 import '../../armazens/presentation/armazens_providers.dart';
 import '../../armazens/presentation/campo_armazem.dart';
 import '../../produtos/domain/produto.dart';
+import '../../produtos/presentation/ecra_produto.dart';
 import '../../produtos/presentation/escolher_produto.dart';
 import '../../stock/presentation/stock_providers.dart';
 import '../../produtos/presentation/produtos_providers.dart';
 import '../data/leitor_faturas.dart';
 import '../data/repositorio_rececao.dart';
 import '../domain/fatura.dart';
+import '../domain/produto_da_fatura.dart';
 import '../domain/rececao.dart';
 import 'escolher_fatura.dart';
 import 'rececao_providers.dart';
@@ -202,6 +204,16 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
     });
   }
 
+  Future<void> _criar(_Linha l) async {
+    final rascunho = rascunhoDaFatura(l.proposta!.origem);
+    final produto = await ref.read(criarProdutoProvider)(context, nome: rascunho.nome, unidade: rascunho.unidade);
+    if (produto == null || !mounted) return;
+    setState(() {
+      l.escolher(produto);
+      _porAssociar = _linhas.any((x) => x.porAssociar);
+    });
+  }
+
   Future<void> _lerFatura() async {
     final ficheiro = await ref.read(escolherFaturaProvider)(context);
     if (ficheiro == null || !mounted) return;
@@ -362,6 +374,7 @@ class _FormularioRececaoState extends ConsumerState<FormularioRececao> {
                         ? _CartaoPorAssociar(
                             linha: l,
                             aoEscolher: _ocupado ? null : () => _associar(l),
+                            aoCriar: _ocupado ? null : () => _criar(l),
                             aoRemover: () => _remover(l),
                           )
                         : _CartaoLinha(
@@ -492,10 +505,16 @@ class _CartaoFatura extends StatelessWidget {
 
 /// Linha da fatura que a app não sabe a que produto corresponde.
 class _CartaoPorAssociar extends StatelessWidget {
-  const _CartaoPorAssociar({required this.linha, required this.aoEscolher, required this.aoRemover});
+  const _CartaoPorAssociar({
+    required this.linha,
+    required this.aoEscolher,
+    required this.aoCriar,
+    required this.aoRemover,
+  });
 
   final _Linha linha;
   final VoidCallback? aoEscolher;
+  final VoidCallback? aoCriar;
   final VoidCallback aoRemover;
 
   @override
@@ -525,7 +544,12 @@ class _CartaoPorAssociar extends StatelessWidget {
                 TextButton.icon(
                   onPressed: aoEscolher,
                   icon: const Icon(Icons.link_rounded),
-                  label: const Text('Escolher produto'),
+                  label: const Text('Associar a produto'),
+                ),
+                TextButton.icon(
+                  onPressed: aoCriar,
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Criar produto'),
                 ),
                 TextButton.icon(
                   onPressed: aoRemover,
