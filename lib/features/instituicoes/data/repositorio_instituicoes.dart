@@ -98,7 +98,7 @@ class RepositorioInstituicoes {
   Future<List<Membro>> listarMembros(String instituicaoId) async {
     final linhas = await _cliente
         .from('membros')
-        .select('utilizador_id, perfil, utilizadores(email, nome)')
+        .select('utilizador_id, perfil, pode_receber, pode_pratos_menus, utilizadores(email, nome, ultimo_acesso_em)')
         .eq('instituicao_id', instituicaoId);
     final membros = linhas.map(Membro.deMapa).toList()
       ..sort((a, b) => a.nomeVisivel.toLowerCase().compareTo(b.nomeVisivel.toLowerCase()));
@@ -106,13 +106,27 @@ class RepositorioInstituicoes {
   }
 
   Future<List<Convite>> listarConvites() async {
-    final linhas = await _cliente.from('convites').select('id, email, perfil, criado_em').order('criado_em', ascending: true);
+    final linhas = await _cliente
+        .from('convites')
+        .select('id, email, perfil, pode_receber, pode_pratos_menus, criado_em')
+        .order('criado_em', ascending: true);
     return linhas.map(Convite.deMapa).toList();
   }
 
-  Future<void> convidar({required String email, required Perfil perfil}) async {
+  Future<void> convidar({
+    required String email,
+    required Perfil perfil,
+    bool receber = false,
+    bool pratosMenus = false,
+  }) async {
+    final cozinha = perfil == Perfil.cozinha;
     try {
-      await _cliente.from('convites').insert({'email': normalizarEmail(email), 'perfil': perfil.name});
+      await _cliente.from('convites').insert({
+        'email': normalizarEmail(email),
+        'perfil': perfil.name,
+        'pode_receber': cozinha && receber,
+        'pode_pratos_menus': cozinha && pratosMenus,
+      });
     } on PostgrestException catch (e) {
       if (e.code == '23505' && e.message.contains('convites_instituicao_id_email_key')) {
         throw const ErroApp('Já existe um convite para este email.');
@@ -123,9 +137,16 @@ class RepositorioInstituicoes {
 
   Future<void> cancelarConvite(String conviteId) => _cliente.from('convites').delete().eq('id', conviteId);
 
-  Future<void> alterarPerfil(String utilizadorId, Perfil perfil) => _cliente.rpc<dynamic>(
-        'alterar_perfil_membro',
-        params: {'p_utilizador_id': utilizadorId, 'p_perfil': perfil.name},
+  /// Muda perfil e extras de uma vez (na Administração os extras ficam desligados).
+  Future<void> alterarMembro(String utilizadorId, Perfil perfil, {required bool receber, required bool pratosMenus}) =>
+      _cliente.rpc<dynamic>(
+        'alterar_membro',
+        params: {
+          'p_utilizador_id': utilizadorId,
+          'p_perfil': perfil.name,
+          'p_receber': receber,
+          'p_pratos_menus': pratosMenus,
+        },
       );
 
   Future<void> removerMembro(String utilizadorId) =>

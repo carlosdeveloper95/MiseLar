@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/tema/cores.dart';
+import '../../../core/utils/partilhar.dart';
 import '../../../core/utils/datas.dart';
 import '../../../core/utils/erros.dart';
 import '../../../core/utils/validacoes.dart';
@@ -11,6 +12,7 @@ import '../../../core/widgets/secao.dart';
 import '../data/repositorio_instituicoes.dart';
 import '../domain/membro.dart';
 import '../domain/perfil.dart';
+import '../domain/texto_convite.dart';
 import 'sessao_provider.dart';
 
 /// Pessoas da instituição e convites pendentes. Só para a administração.
@@ -64,7 +66,18 @@ class EcraEquipa extends ConsumerWidget {
                                   child: Text(m.nomeVisivel.characters.first.toUpperCase()),
                                 ),
                                 title: Text(m.utilizadorId == eu ? '${m.nomeVisivel} (eu)' : m.nomeVisivel),
-                                subtitle: Text(m.email),
+                                subtitle: _Detalhes(
+                                  linhas: [
+                                    m.email,
+                                    'Último acesso: ${descreverUltimoAcesso(m.ultimoAcessoEm, DateTime.now())}',
+                                  ],
+                                  extras: rotulosExtras(
+                                    perfil: m.perfil,
+                                    receber: m.podeReceber,
+                                    pratosMenus: m.podePratosMenus,
+                                  ),
+                                ),
+                                isThreeLine: true,
                                 trailing: EtiquetaPerfil(m.perfil),
                                 onTap: () => _opcoesMembro(context, ref, m, souEu: m.utilizadorId == eu),
                               ),
@@ -87,11 +100,30 @@ class EcraEquipa extends ConsumerWidget {
                                         ListTile(
                                           leading: const Icon(Icons.schedule_send_outlined),
                                           title: Text(c.email),
-                                          subtitle: Text('${c.perfil.rotulo}, enviado a ${formatarData(c.criadoEm)}'),
-                                          trailing: IconButton(
-                                            tooltip: 'Cancelar convite',
-                                            icon: const Icon(Icons.close_rounded),
-                                            onPressed: () => _cancelarConvite(context, ref, c),
+                                          subtitle: Text(
+                                            '${_papel(c.perfil, c.podeReceber, c.podePratosMenus)}, '
+                                            'criado a ${formatarData(c.criadoEm)}',
+                                          ),
+                                          trailing: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              IconButton(
+                                                tooltip: 'Partilhar convite',
+                                                icon: const Icon(Icons.share_outlined),
+                                                onPressed: () => _partilhar(
+                                                  ref,
+                                                  email: c.email,
+                                                  perfil: c.perfil,
+                                                  receber: c.podeReceber,
+                                                  pratosMenus: c.podePratosMenus,
+                                                ),
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Cancelar convite',
+                                                icon: const Icon(Icons.close_rounded),
+                                                onPressed: () => _cancelarConvite(context, ref, c),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
@@ -111,16 +143,50 @@ class EcraEquipa extends ConsumerWidget {
     );
   }
 
+  static String _papel(Perfil perfil, bool receber, bool pratosMenus) {
+    final extras = rotulosExtras(perfil: perfil, receber: receber, pratosMenus: pratosMenus);
+    return extras.isEmpty ? perfil.rotulo : '${perfil.rotulo}, com ${extras.join(' e ')}';
+  }
+
+  Future<void> _partilhar(
+    WidgetRef ref, {
+    required String email,
+    required Perfil perfil,
+    required bool receber,
+    required bool pratosMenus,
+  }) {
+    final instituicao = ref.read(instituicaoAtualProvider)?.nome ?? '';
+    return ref.read(partilharProvider)(
+      textoConvite(instituicao: instituicao, email: email, perfil: perfil, receber: receber, pratosMenus: pratosMenus),
+    );
+  }
+
   Future<void> _convidar(BuildContext context, WidgetRef ref) async {
-    final convidou = await showModalBottomSheet<bool>(
+    final convite = await showModalBottomSheet<_NovoConvite>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const _FolhaConvite(),
     );
-    if (convidou == true && context.mounted) {
-      ref.invalidate(convitesProvider);
-      mostrarMensagem(context, 'Convite criado.');
-    }
+    if (convite == null || !context.mounted) return;
+    ref.invalidate(convitesProvider);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Convite criado. Envie-o à pessoa.'),
+          duration: const Duration(seconds: 10),
+          action: SnackBarAction(
+            label: 'Partilhar',
+            onPressed: () => _partilhar(
+              ref,
+              email: convite.email,
+              perfil: convite.perfil,
+              receber: convite.receber,
+              pratosMenus: convite.pratosMenus,
+            ),
+          ),
+        ),
+      );
   }
 
   Future<void> _cancelarConvite(BuildContext context, WidgetRef ref, Convite c) async {
@@ -146,35 +212,8 @@ class EcraEquipa extends ConsumerWidget {
     final repo = ref.read(repositorioInstituicoesProvider);
     final escolha = await showModalBottomSheet<_AcaoMembro>(
       context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(m.nomeVisivel, style: Theme.of(context).textTheme.titleLarge),
-            ),
-            for (final p in Perfil.values)
-              ListTile(
-                leading: Icon(p == m.perfil ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-                title: Text(p.rotulo),
-                subtitle: Text(p.descricao),
-                onTap: () => Navigator.pop(context, _AcaoMembro.perfil(p)),
-              ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.person_remove_outlined, color: Cores.tomate),
-              title: Text(
-                souEu ? 'Sair desta instituição' : 'Remover da instituição',
-                style: const TextStyle(color: Cores.tomate),
-              ),
-              onTap: () => Navigator.pop(context, const _AcaoMembro.remover()),
-            ),
-            const SizedBox(height: 8),
-          ],
-        ),
-      ),
+      isScrollControlled: true,
+      builder: (_) => _FolhaMembro(membro: m, souEu: souEu),
     );
     if (escolha == null || !context.mounted) return;
 
@@ -198,10 +237,10 @@ class EcraEquipa extends ConsumerWidget {
         if (context.mounted) mostrarMensagem(context, '${m.nomeVisivel} foi removido.');
       } else {
         final p = escolha.perfil!;
-        if (p == m.perfil) return;
-        await repo.alterarPerfil(m.utilizadorId, p);
+        if (p == m.perfil && escolha.receber == m.podeReceber && escolha.pratosMenus == m.podePratosMenus) return;
+        await repo.alterarMembro(m.utilizadorId, p, receber: escolha.receber, pratosMenus: escolha.pratosMenus);
         if (souEu) await ref.read(sessaoProvider.notifier).recarregar();
-        if (context.mounted) mostrarMensagem(context, 'Perfil alterado para ${p.rotulo}.');
+        if (context.mounted) mostrarMensagem(context, 'Alterações guardadas.');
       }
       ref.invalidate(membrosProvider);
     } catch (e) {
@@ -210,14 +249,170 @@ class EcraEquipa extends ConsumerWidget {
   }
 }
 
+/// Linhas de texto e etiquetas dos extras, por baixo do nome.
+class _Detalhes extends StatelessWidget {
+  const _Detalhes({required this.linhas, required this.extras});
+
+  final List<String> linhas;
+  final List<String> extras;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final l in linhas) Text(l),
+        if (extras.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Wrap(spacing: 6, runSpacing: 6, children: [for (final e in extras) _EtiquetaExtra(e)]),
+        ],
+      ],
+    );
+  }
+}
+
+class _EtiquetaExtra extends StatelessWidget {
+  const _EtiquetaExtra(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: Cores.papel,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Cores.linha),
+      ),
+      child: Text(texto, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: Cores.tintaSuave)),
+    );
+  }
+}
+
 class _AcaoMembro {
-  const _AcaoMembro.perfil(Perfil this.perfil) : remover = false;
-  const _AcaoMembro.remover()
-      : perfil = null,
-        remover = true;
+  const _AcaoMembro.guardar(Perfil this.perfil, {required this.receber, required this.pratosMenus}) : remover = false;
+  const _AcaoMembro.remover() : perfil = null, receber = false, pratosMenus = false, remover = true;
 
   final Perfil? perfil;
+  final bool receber;
+  final bool pratosMenus;
   final bool remover;
+}
+
+/// Interruptores dos extras (só para o perfil Cozinha).
+class _Extras extends StatelessWidget {
+  const _Extras({
+    required this.receber,
+    required this.pratosMenus,
+    required this.aoMudarReceber,
+    required this.aoMudarPratosMenus,
+  });
+
+  final bool receber;
+  final bool pratosMenus;
+  final ValueChanged<bool> aoMudarReceber;
+  final ValueChanged<bool> aoMudarPratosMenus;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Receber mercadoria'),
+          subtitle: const Text('Registar receções, ler faturas e criar produtos novos.'),
+          value: receber,
+          onChanged: aoMudarReceber,
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Pratos e menus'),
+          subtitle: const Text('Criar e alterar pratos e menus.'),
+          value: pratosMenus,
+          onChanged: aoMudarPratosMenus,
+        ),
+      ],
+    );
+  }
+}
+
+class _FolhaMembro extends StatefulWidget {
+  const _FolhaMembro({required this.membro, required this.souEu});
+
+  final Membro membro;
+  final bool souEu;
+
+  @override
+  State<_FolhaMembro> createState() => _FolhaMembroState();
+}
+
+class _FolhaMembroState extends State<_FolhaMembro> {
+  late Perfil _perfil = widget.membro.perfil;
+  late bool _receber = widget.membro.podeReceber;
+  late bool _pratosMenus = widget.membro.podePratosMenus;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.membro.nomeVisivel, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final p in Perfil.values)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(p == _perfil ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                title: Text(p.rotulo),
+                subtitle: Text(p.descricao),
+                onTap: () => setState(() => _perfil = p),
+              ),
+            if (_perfil == Perfil.cozinha) ...[
+              const Divider(),
+              _Extras(
+                receber: _receber,
+                pratosMenus: _pratosMenus,
+                aoMudarReceber: (v) => setState(() => _receber = v),
+                aoMudarPratosMenus: (v) => setState(() => _pratosMenus = v),
+              ),
+            ],
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, _AcaoMembro.guardar(_perfil, receber: _receber, pratosMenus: _pratosMenus)),
+              child: const Text('Guardar'),
+            ),
+            const SizedBox(height: 8),
+            const Divider(),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.person_remove_outlined, color: Cores.tomate),
+              title: Text(
+                widget.souEu ? 'Sair desta instituição' : 'Remover da instituição',
+                style: const TextStyle(color: Cores.tomate),
+              ),
+              onTap: () => Navigator.pop(context, const _AcaoMembro.remover()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// O que se acabou de convidar (para oferecer logo a partilha).
+class _NovoConvite {
+  const _NovoConvite({required this.email, required this.perfil, required this.receber, required this.pratosMenus});
+
+  final String email;
+  final Perfil perfil;
+  final bool receber;
+  final bool pratosMenus;
 }
 
 class _FolhaConvite extends ConsumerStatefulWidget {
@@ -231,6 +426,8 @@ class _FolhaConviteState extends ConsumerState<_FolhaConvite> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   Perfil _perfil = Perfil.cozinha;
+  bool _receber = false;
+  bool _pratosMenus = false;
   bool _ocupado = false;
   String? _erro;
 
@@ -247,8 +444,26 @@ class _FolhaConviteState extends ConsumerState<_FolhaConvite> {
       _erro = null;
     });
     try {
-      await ref.read(repositorioInstituicoesProvider).convidar(email: _email.text, perfil: _perfil);
-      if (mounted) Navigator.pop(context, true);
+      final cozinha = _perfil == Perfil.cozinha;
+      await ref
+          .read(repositorioInstituicoesProvider)
+          .convidar(
+            email: _email.text,
+            perfil: _perfil,
+            receber: cozinha && _receber,
+            pratosMenus: cozinha && _pratosMenus,
+          );
+      if (mounted) {
+        Navigator.pop(
+          context,
+          _NovoConvite(
+            email: normalizarEmail(_email.text),
+            perfil: _perfil,
+            receber: cozinha && _receber,
+            pratosMenus: cozinha && _pratosMenus,
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -273,7 +488,8 @@ class _FolhaConviteState extends ConsumerState<_FolhaConvite> {
             Text('Convidar pessoa', style: t.titleLarge),
             const SizedBox(height: 8),
             Text(
-              'A pessoa cria conta na aplicação com este email e entra logo na instituição.',
+              'A pessoa cria conta na aplicação com este email e entra logo na instituição. '
+              'Depois de criar o convite, partilhe-o com ela (WhatsApp, email, SMS).',
               style: t.bodyLarge?.copyWith(color: Cores.tintaSuave),
             ),
             const SizedBox(height: 20),
@@ -296,6 +512,15 @@ class _FolhaConviteState extends ConsumerState<_FolhaConvite> {
             ),
             const SizedBox(height: 8),
             Text(_perfil.descricao, style: t.bodyMedium?.copyWith(color: Cores.tintaSuave)),
+            if (_perfil == Perfil.cozinha) ...[
+              const SizedBox(height: 8),
+              _Extras(
+                receber: _receber,
+                pratosMenus: _pratosMenus,
+                aoMudarReceber: (v) => setState(() => _receber = v),
+                aoMudarPratosMenus: (v) => setState(() => _pratosMenus = v),
+              ),
+            ],
             if (_erro != null) ...[const SizedBox(height: 16), FaixaErro(_erro!)],
             const SizedBox(height: 20),
             FilledButton(
