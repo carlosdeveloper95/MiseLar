@@ -73,7 +73,7 @@ CatalogoLido lerCatalogo(Uint8List bytes) {
   final folhas = <String, _Folha>{};
   for (final MapEntry(key: nome, value: folha) in excel.tables.entries) {
     final chave = _normalizar(nome);
-    if (const {'armazens', 'produtos', 'pratos', 'menus'}.contains(chave)) {
+    if (const {'armazens', 'produtos', 'pratos', 'menus', 'stock'}.contains(chave)) {
       folhas[chave] = _Folha.de(nome, folha);
     }
   }
@@ -89,6 +89,7 @@ CatalogoLido lerCatalogo(Uint8List bytes) {
     'produtos': leitor.produtos(folhas['produtos']),
     'pratos': leitor.pratos(folhas['pratos']),
     'menus': leitor.menus(folhas['menus']),
+    'stock': leitor.stock(folhas['stock']),
   };
   return CatalogoLido(dados: dados, erros: leitor.erros, linhas: linhas);
 }
@@ -175,10 +176,40 @@ String? _texto(CellValue? v) {
     TextCellValue() => v.value.toString(),
     IntCellValue() => '${v.value}',
     DoubleCellValue() => '${v.value}',
+    DateCellValue() => _isoData(v.year, v.month, v.day),
+    DateTimeCellValue() => _isoData(v.year, v.month, v.day),
     _ => v.toString(),
   };
   final limpo = t?.trim();
   return limpo == null || limpo.isEmpty ? null : limpo;
+}
+
+String _isoData(int ano, int mes, int dia) =>
+    '${ano.toString().padLeft(4, '0')}-${mes.toString().padLeft(2, '0')}-${dia.toString().padLeft(2, '0')}';
+
+/// Data de uma célula em `aaaa-mm-dd`: data do Excel, `dd/mm/aaaa` ou `aaaa-mm-dd`.
+/// `null` se estiver vazia. Lança [FormatException] se não for uma data que exista.
+String? _data(CellValue? v) {
+  switch (v) {
+    case DateCellValue():
+      return _isoData(v.year, v.month, v.day);
+    case DateTimeCellValue():
+      return _isoData(v.year, v.month, v.day);
+    default:
+      final t = _texto(v);
+      if (t == null) return null;
+      final int ano, mes, dia;
+      if (RegExp(r'^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$').firstMatch(t) case final m?) {
+        (dia, mes, ano) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+      } else if (RegExp(r'^(\d{4})-(\d{1,2})-(\d{1,2})$').firstMatch(t) case final m?) {
+        (ano, mes, dia) = (int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+      } else {
+        throw const FormatException();
+      }
+      final d = DateTime.utc(ano, mes, dia);
+      if (d.year != ano || d.month != mes || d.day != dia) throw const FormatException();
+      return _isoData(ano, mes, dia);
+  }
 }
 
 /// Número de uma célula: do Excel, ou texto com vírgula ou ponto. `null` se estiver vazia.
@@ -417,5 +448,65 @@ class _Leitor {
       (menu['pratos'] as List).add({'linha': l.numero, 'prato': prato});
     }
     return porNome.values.toList();
+  }
+
+  /// Uma linha por lote. Armazém e produto são procurados pelo nome no servidor.
+  List<Map<String, dynamic>> stock(_Folha? f) {
+    final lista = <Map<String, dynamic>>[];
+    if (!_temColunas(f, [('armazem', 'Armazém'), ('produto', 'Produto'), ('quantidade', 'Quantidade')])) {
+      return lista;
+    }
+    for (final l in f!.linhas) {
+      final armazem = f.texto(l, 'armazem');
+      if (armazem == null) {
+        _erro(f, l.numero, 'Falta o armazém.');
+        continue;
+      }
+      final produto = f.texto(l, 'produto');
+      if (produto == null) {
+        _erro(f, l.numero, 'Falta o produto.');
+        continue;
+      }
+      final num? quantidade;
+      try {
+        quantidade = _numero(f.valor(l, 'quantidade'));
+      } on FormatException {
+        _erro(f, l.numero, 'Quantidade inválida.');
+        continue;
+      }
+      if (quantidade == null || quantidade <= 0) {
+        _erro(f, l.numero, 'A quantidade tem de ser maior do que zero.');
+        continue;
+      }
+      final num? preco;
+      try {
+        preco = _numero(f.valor(l, 'preco'));
+      } on FormatException {
+        _erro(f, l.numero, 'Preço inválido.');
+        continue;
+      }
+      if (preco != null && preco < 0) {
+        _erro(f, l.numero, 'O preço não pode ser negativo.');
+        continue;
+      }
+      final String? validade;
+      try {
+        validade = _data(f.valor(l, 'validade'));
+      } on FormatException {
+        _erro(f, l.numero, 'Validade inválida. Use dd/mm/aaaa.');
+        continue;
+      }
+      lista.add({
+        'linha': l.numero,
+        'armazem': armazem,
+        'produto': produto,
+        'quantidade': quantidade,
+        'embalagem': ?f.texto(l, 'embalagem'),
+        'validade': ?validade,
+        'lote': ?f.texto(l, 'lote'),
+        'preco': ?preco,
+      });
+    }
+    return lista;
   }
 }

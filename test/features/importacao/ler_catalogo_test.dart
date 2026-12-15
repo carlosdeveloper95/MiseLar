@@ -30,6 +30,7 @@ Uint8List xlsx(Map<String, List<List<Object?>>> folhas) {
 }
 
 const _cabProdutos = ['Nome', 'Categoria', 'Unidade', 'Stock mínimo', 'Alergénios', 'Embalagem', 'Unidades por embalagem'];
+const _cabStock = ['Armazém', 'Produto', 'Quantidade', 'Embalagem', 'Validade', 'Lote', 'Preço'];
 const _cabPratos = ['Prato', 'Tipo', 'Produto', 'Quantidade por pessoa', 'Unidade'];
 
 List<String> mensagens(CatalogoLido c) => [for (final e in c.erros) '${e.folha}|${e.linha}|${e.mensagem}'];
@@ -295,5 +296,75 @@ void main() {
   test('o erro mostra a folha e a linha', () {
     expect(const ErroImportacao('Pratos', 5, 'Quantidade inválida.').toString(), 'Pratos, linha 5: Quantidade inválida.');
     expect(ErroImportacao.fromJson({'folha': 'Menus', 'linha': 2, 'mensagem': 'x'}).toString(), 'Menus, linha 2: x');
+  });
+
+  test('lê a folha Stock: validades em data, dd/mm/aaaa ou aaaa-mm-dd, números com vírgula', () {
+    final c = lerCatalogo(xlsx({
+      'Stock': [
+        _cabStock,
+        ['Despensa', 'Arroz', '2,5', 'Pacote 5 kg', DateCellValue(year: 2026, month: 12, day: 31), 'L1', '6,50'],
+        ['Despensa', 'Leite', 12, null, '31/12/2026', null, 0.8],
+        ['Câmara', 'Iogurte', 24, null, '2026-12-31', 123, null],
+        ['Câmara', 'Sal', 1, null, '1/2/2027', null, null],
+      ],
+    }));
+    expect(c.erros, isEmpty);
+    expect(c.linhas, 4);
+    expect(c.dados['stock'], [
+      {'linha': 2, 'armazem': 'Despensa', 'produto': 'Arroz', 'quantidade': 2.5, 'embalagem': 'Pacote 5 kg', 'validade': '2026-12-31', 'lote': 'L1', 'preco': 6.5},
+      {'linha': 3, 'armazem': 'Despensa', 'produto': 'Leite', 'quantidade': 12, 'validade': '2026-12-31', 'preco': 0.8},
+      {'linha': 4, 'armazem': 'Câmara', 'produto': 'Iogurte', 'quantidade': 24, 'validade': '2026-12-31', 'lote': '123'},
+      {'linha': 5, 'armazem': 'Câmara', 'produto': 'Sal', 'quantidade': 1, 'validade': '2027-02-01'},
+    ]);
+  });
+
+  test('folha Stock: erros por linha', () {
+    final c = lerCatalogo(xlsx({
+      'Stock': [
+        _cabStock,
+        [null, 'Arroz', 1],
+        ['Despensa', null, 1],
+        ['Despensa', 'Arroz', 'muito'],
+        ['Despensa', 'Arroz', 0],
+        ['Despensa', 'Arroz', 1, null, null, null, 'caro'],
+        ['Despensa', 'Arroz', 1, null, null, null, -2],
+        ['Despensa', 'Arroz', 1, null, '32/13/2026'],
+        ['Despensa', 'Arroz', 1, null, 'amanhã'],
+        ['Despensa', 'Arroz', 1],
+      ],
+    }));
+    expect(mensagens(c), [
+      'Stock|2|Falta o armazém.',
+      'Stock|3|Falta o produto.',
+      'Stock|4|Quantidade inválida.',
+      'Stock|5|A quantidade tem de ser maior do que zero.',
+      'Stock|6|Preço inválido.',
+      'Stock|7|O preço não pode ser negativo.',
+      'Stock|8|Validade inválida. Use dd/mm/aaaa.',
+      'Stock|9|Validade inválida. Use dd/mm/aaaa.',
+    ]);
+    expect(c.dados['stock'], [
+      {'linha': 10, 'armazem': 'Despensa', 'produto': 'Arroz', 'quantidade': 1},
+    ]);
+  });
+
+  test('folha Stock sem as colunas obrigatórias', () {
+    final c = lerCatalogo(xlsx({
+      'Stock': [
+        ['Armazém', 'Produto'],
+        ['Despensa', 'Arroz'],
+      ],
+    }));
+    expect(mensagens(c), ['Stock|1|Falta a coluna «Quantidade».']);
+  });
+
+  test('as linhas de Stock contam para as 3000', () {
+    final c = lerCatalogo(xlsx({
+      'Stock': [
+        _cabStock,
+        for (var i = 0; i < 3001; i++) ['Despensa', 'Arroz', 1],
+      ],
+    }));
+    expect(mensagens(c), ['Ficheiro|0|O ficheiro tem demasiadas linhas (máximo 3000).']);
   });
 }
