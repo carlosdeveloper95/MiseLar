@@ -30,6 +30,19 @@ class RepositorioAutenticacao {
   }
 
   Future<void> sair() => _cliente.auth.signOut();
+
+  /// Envia por email o código para mudar a palavra-passe (modelo "Reset password"
+  /// com {{ .Token }}, ver PUBLICACAO.md).
+  Future<void> pedirCodigo(String email) => _cliente.auth.resetPasswordForEmail(normalizarEmail(email));
+
+  /// Confirma o código (fica com sessão iniciada) e grava a nova palavra-passe.
+  Future<void> mudarComCodigo({required String email, required String codigo, required String palavraPasse}) async {
+    await _cliente.auth.verifyOTP(email: normalizarEmail(email), token: codigo.trim(), type: OtpType.recovery);
+    await _cliente.auth.updateUser(UserAttributes(password: palavraPasse));
+  }
+
+  /// Muda a palavra-passe de quem tem a sessão iniciada.
+  Future<void> mudarPalavraPasse(String nova) => _cliente.auth.updateUser(UserAttributes(password: nova));
 }
 
 final repositorioAutenticacaoProvider = Provider<RepositorioAutenticacao>(

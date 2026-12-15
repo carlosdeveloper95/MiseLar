@@ -6,6 +6,7 @@ import '../../features/abate/presentation/ecra_abate.dart';
 import '../../features/armazens/presentation/ecra_armazens.dart';
 import '../../features/autenticacao/presentation/ecra_criar_conta.dart';
 import '../../features/autenticacao/presentation/ecra_entrar.dart';
+import '../../features/autenticacao/presentation/ecra_recuperar.dart';
 import '../../features/contagem/presentation/ecra_contagem.dart';
 import '../../features/custos/presentation/ecra_custos.dart';
 import '../../features/inicio/presentation/ecra_inicio.dart';
@@ -73,6 +74,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: Rotas.entrar, builder: (_, _) => const EcraEntrar()),
       GoRoute(path: Rotas.criarConta, builder: (_, _) => const EcraCriarConta()),
+      GoRoute(path: Rotas.recuperar, builder: (_, _) => const EcraRecuperar()),
       GoRoute(path: Rotas.aCarregar, builder: (_, _) => const EcraACarregar()),
       GoRoute(path: Rotas.bemVindo, builder: (_, _) => const EcraBemVindo()),
       GoRoute(

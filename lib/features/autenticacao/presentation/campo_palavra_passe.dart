@@ -8,6 +8,7 @@ class CampoPalavraPasse extends StatefulWidget {
     this.validator,
     this.nova = false,
     this.aoSubmeter,
+    this.rotulo = 'Palavra-passe',
   });
 
   final TextEditingController controller;
@@ -16,6 +17,7 @@ class CampoPalavraPasse extends StatefulWidget {
   /// true ao criar conta (o gestor de palavras-passe sugere uma nova).
   final bool nova;
   final VoidCallback? aoSubmeter;
+  final String rotulo;
 
   @override
   State<CampoPalavraPasse> createState() => _CampoPalavraPasseState();
@@ -36,7 +38,7 @@ class _CampoPalavraPasseState extends State<CampoPalavraPasse> {
       onFieldSubmitted: (_) => widget.aoSubmeter?.call(),
       validator: widget.validator,
       decoration: InputDecoration(
-        labelText: 'Palavra-passe',
+        labelText: widget.rotulo,
         helperText: widget.nova ? 'Pelo menos 8 caracteres.' : null,
         suffixIcon: IconButton(
           tooltip: _escondida ? 'Mostrar palavra-passe' : 'Esconder palavra-passe',

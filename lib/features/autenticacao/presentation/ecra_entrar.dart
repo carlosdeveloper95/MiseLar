@@ -83,6 +83,11 @@ class _EcraEntrarState extends ConsumerState<EcraEntrar> {
                     if (_erro != null) ...[const SizedBox(height: 16), FaixaErro(_erro!)],
                     const SizedBox(height: 24),
                     BotaoOcupado(texto: 'Entrar', ocupado: _ocupado, aoCarregar: _entrar),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _ocupado ? null : () => context.push(Rotas.recuperar),
+                      child: const Text('Esqueci-me da palavra-passe'),
+                    ),
                     const SizedBox(height: 32),
                     Text('Primeira vez?', style: Theme.of(context).textTheme.bodyLarge, textAlign: TextAlign.center),
                     const SizedBox(height: 8),

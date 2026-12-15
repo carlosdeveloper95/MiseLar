@@ -289,6 +289,14 @@
       //     "content_path": "./supabase/templates/invite.html"
       //   }
       // },
+      // Recuperar a palavra-passe com código (a app pede o código, não usa link).
+      // Em produção, o mesmo texto vai para o painel: PUBLICACAO.md.
+      "template": {
+        "recovery": {
+          "subject": "Código para mudar a palavra-passe do StockLar",
+          "content_path": "./supabase/templates/recuperar.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

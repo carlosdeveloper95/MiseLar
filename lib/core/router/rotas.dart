@@ -2,6 +2,7 @@
 abstract final class Rotas {
   static const entrar = '/entrar';
   static const criarConta = '/criar-conta';
+  static const recuperar = '/recuperar';
   static const aCarregar = '/a-carregar';
   static const bemVindo = '/bem-vindo';
   static const inicio = '/';
@@ -37,7 +38,7 @@ abstract final class Rotas {
       '$abate?armazem=$armazemId&lote=$loteId';
 
   /// Rotas que se podem ver sem sessão iniciada.
-  static const publicas = {entrar, criarConta};
+  static const publicas = {entrar, criarConta, recuperar};
 
   /// Rotas só para o perfil administracao (o servidor também o impõe).
   static const soAdministracao = {equipa};

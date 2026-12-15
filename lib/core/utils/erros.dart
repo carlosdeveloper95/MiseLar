@@ -49,6 +49,12 @@ String _erroAutenticacao(AuthException e) {
   if (codigo == 'over_request_rate_limit' || codigo == 'over_email_send_rate_limit' || e.statusCode == '429') {
     return 'Demasiadas tentativas. Espere um minuto e tente outra vez.';
   }
+  if (codigo == 'otp_expired' || msg.contains('token has expired')) {
+    return 'O código está errado ou já expirou. Peça outro.';
+  }
+  if (codigo == 'same_password' || msg.contains('should be different')) {
+    return 'A nova palavra-passe tem de ser diferente da anterior.';
+  }
   if (e is AuthRetryableFetchException) return _semLigacao;
   if (codigo == 'session_expired' || codigo == 'refresh_token_not_found') {
     return 'A sessão terminou. Volte a entrar.';
