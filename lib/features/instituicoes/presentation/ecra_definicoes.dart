@@ -4,12 +4,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/router/rotas.dart';
 import '../../../core/tema/cores.dart';
+import '../../../core/utils/erros.dart';
 import '../../../core/utils/validacoes.dart';
 import '../../../core/versao/versao_app.dart';
 import '../../../core/widgets/botao_ocupado.dart';
 import '../../../core/widgets/dialogos.dart';
+import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
 import '../../autenticacao/data/repositorio_autenticacao.dart';
+import '../../autenticacao/presentation/campo_palavra_passe.dart';
+import '../data/repositorio_instituicoes.dart';
+import '../domain/membro.dart';
 import '../domain/sessao.dart';
 import 'sessao_provider.dart';
 
@@ -241,7 +246,13 @@ class _MinhaConta extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.badge_outlined),
             title: Text('Perfil: ${sessao.perfil!.rotulo}'),
-            subtitle: Text(sessao.perfil!.descricao),
+            subtitle: Text(_descricaoPerfil()),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.key_outlined),
+            title: const Text('Mudar palavra-passe'),
+            onTap: () => _mudarPalavraPasse(context, ref),
           ),
           const Divider(),
           ListTile(
@@ -257,9 +268,35 @@ class _MinhaConta extends ConsumerWidget {
               if (sim) await ref.read(repositorioAutenticacaoProvider).sair();
             },
           ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.no_accounts_outlined, color: Cores.tomate),
+            title: Text('Apagar a minha conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            onTap: () => _apagarConta(context, ref),
+          ),
         ],
       ),
     );
+  }
+
+  String _descricaoPerfil() {
+    final extras = rotulosExtras(
+      perfil: sessao.perfil!,
+      receber: sessao.extraReceber,
+      pratosMenus: sessao.extraPratosMenus,
+    );
+    if (extras.isEmpty) return sessao.perfil!.descricao;
+    return '${sessao.perfil!.descricao} Também: ${extras.join(' e ')}.';
+  }
+
+  Future<void> _mudarPalavraPasse(BuildContext context, WidgetRef ref) async {
+    final mudou = await showDialog<bool>(context: context, builder: (_) => const _DialogoPalavraPasse());
+    if (mudou == true && context.mounted) mostrarMensagem(context, 'Palavra-passe mudada.');
+  }
+
+  Future<void> _apagarConta(BuildContext context, WidgetRef ref) async {
+    final apagou = await showDialog<bool>(context: context, builder: (_) => const _DialogoApagarConta());
+    if (apagou == true) await ref.read(repositorioAutenticacaoProvider).sair();
   }
 
   Future<void> _alterarNome(BuildContext context, WidgetRef ref) async {
@@ -299,5 +336,171 @@ class _MinhaConta extends ConsumerWidget {
     } catch (e) {
       if (context.mounted) mostrarErro(context, e);
     }
+  }
+}
+
+class _DialogoPalavraPasse extends ConsumerStatefulWidget {
+  const _DialogoPalavraPasse();
+
+  @override
+  ConsumerState<_DialogoPalavraPasse> createState() => _DialogoPalavraPasseState();
+}
+
+class _DialogoPalavraPasseState extends ConsumerState<_DialogoPalavraPasse> {
+  final _form = GlobalKey<FormState>();
+  final _nova = TextEditingController();
+  final _repetir = TextEditingController();
+  bool _ocupado = false;
+  String? _erro;
+
+  @override
+  void dispose() {
+    _nova.dispose();
+    _repetir.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _ocupado = true;
+      _erro = null;
+    });
+    try {
+      await ref.read(repositorioAutenticacaoProvider).mudarPalavraPasse(_nova.text);
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _erro = mensagemDeErro(e);
+          _ocupado = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Mudar palavra-passe'),
+      content: Form(
+        key: _form,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CampoPalavraPasse(
+              controller: _nova,
+              nova: true,
+              rotulo: 'Nova palavra-passe',
+              validator: validarPalavraPasse,
+            ),
+            const SizedBox(height: 12),
+            CampoPalavraPasse(
+              controller: _repetir,
+              nova: true,
+              rotulo: 'Repetir a nova palavra-passe',
+              validator: (v) => v == _nova.text ? null : 'As palavras-passe não são iguais.',
+              aoSubmeter: _guardar,
+            ),
+            if (_erro != null) ...[const SizedBox(height: 12), FaixaErro(_erro!)],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _ocupado ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(onPressed: _ocupado ? null : _guardar, child: const Text('Guardar')),
+      ],
+    );
+  }
+}
+
+/// Confirmação forte: só apaga depois de escrever APAGAR.
+class _DialogoApagarConta extends ConsumerStatefulWidget {
+  const _DialogoApagarConta();
+
+  @override
+  ConsumerState<_DialogoApagarConta> createState() => _DialogoApagarContaState();
+}
+
+class _DialogoApagarContaState extends ConsumerState<_DialogoApagarConta> {
+  static const _palavra = 'APAGAR';
+  final _confirmacao = TextEditingController();
+  bool _ocupado = false;
+  String? _erro;
+
+  @override
+  void dispose() {
+    _confirmacao.dispose();
+    super.dispose();
+  }
+
+  Future<void> _apagar() async {
+    setState(() {
+      _ocupado = true;
+      _erro = null;
+    });
+    try {
+      await ref.read(repositorioInstituicoesProvider).apagarMinhaConta();
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _erro = mensagemDeErro(e);
+          _ocupado = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final pode = !_ocupado && _confirmacao.text.trim() == _palavra;
+    return AlertDialog(
+      title: const Text('Apagar a minha conta?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'A sua conta, o email e o nome são apagados e deixa de poder entrar. '
+              'Sai de todas as instituições.',
+              style: t.bodyLarge,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'O que registou (receções, refeições, movimentos) fica na instituição, '
+              'com "Conta apagada" em vez do seu nome. Isto não se pode desfazer.',
+              style: t.bodyMedium?.copyWith(color: Cores.tintaSuave),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _confirmacao,
+              autocorrect: false,
+              textCapitalization: TextCapitalization.characters,
+              decoration: const InputDecoration(labelText: 'Escreva $_palavra para confirmar'),
+              onChanged: (_) => setState(() {}),
+            ),
+            if (_erro != null) ...[const SizedBox(height: 12), FaixaErro(_erro!)],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _ocupado ? null : () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+          onPressed: pode ? _apagar : null,
+          child: const Text('Apagar conta'),
+        ),
+      ],
+    );
   }
 }

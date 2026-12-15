@@ -149,6 +149,10 @@ class RepositorioInstituicoes {
         },
       );
 
+  /// Apaga o login desta pessoa; o histórico fica, com "Conta apagada".
+  /// O servidor recusa se for a única Administração de uma instituição com mais gente.
+  Future<void> apagarMinhaConta() => _cliente.rpc<dynamic>('apagar_minha_conta');
+
   Future<void> removerMembro(String utilizadorId) =>
       _cliente.rpc<dynamic>('remover_membro', params: {'p_utilizador_id': utilizadorId});
 }

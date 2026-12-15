@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(23);
+select plan(24);
 
 select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
 select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
@@ -72,6 +72,10 @@ select is_empty(format($$ select 1 from public.autores where id = %L $$, :'carla
   'outra instituição não vê os autores do Lar');
 reset role;
 select ok(not has_table_privilege('anon', 'public.autores', 'select'), 'anon não lê autores');
+select pg_temp.entrar_como(:'ana');
+select is((select nome from public.autores where id = :'paulo'), 'paulo@lar.teste.invalid',
+  'quem ainda é membro e não tem nome aparece pelo email, como hoje');
+reset role;
 
 -- Apagar a conta.
 select pg_temp.entrar_como(:'ana');

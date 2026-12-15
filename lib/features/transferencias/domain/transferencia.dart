@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/autor.dart';
 import '../../../core/utils/numeros.dart';
 import '../../produtos/domain/produto.dart';
 
@@ -90,7 +91,7 @@ class TransferenciaRegistada {
   });
 
   /// A partir de `documentos` (tipo = transferencia).
-  static const colunas = 'id, data, anulado_por_id, utilizadores(nome, email), '
+  static const colunas = 'id, data, anulado_por_id, autores(nome, apagada), '
       'transferencias!inner('
       'origem:armazens!transferencias_armazem_origem_id_instituicao_id_fkey(nome), '
       'destino:armazens!transferencias_armazem_destino_id_instituicao_id_fkey(nome), '
@@ -101,8 +102,6 @@ class TransferenciaRegistada {
   factory TransferenciaRegistada.deMapa(Map<String, dynamic> doc) {
     final t0 = doc['transferencias'];
     final t = (t0 is List ? t0.first : t0) as Map<String, dynamic>;
-    final u = doc['utilizadores'] as Map<String, dynamic>?;
-    final nome = (u?['nome'] as String?)?.trim();
     final lotes = <String, List<LoteTransferido>>{};
     for (final m in (doc['movimentos'] as List? ?? const []).cast<Map<String, dynamic>>()) {
       // Só as entradas no destino (as saídas são o mesmo, com sinal trocado).
@@ -119,7 +118,7 @@ class TransferenciaRegistada {
       data: DateTime.parse(doc['data'] as String),
       origem: (t['origem'] as Map<String, dynamic>?)?['nome'] as String? ?? '',
       destino: (t['destino'] as Map<String, dynamic>?)?['nome'] as String? ?? '',
-      registadaPor: (nome == null || nome.isEmpty) ? (u?['email'] as String? ?? '') : nome,
+      registadaPor: nomeDoAutor(doc['autores'] as Map<String, dynamic>?),
       anulada: doc['anulado_por_id'] != null,
       linhas: [
         for (final l in (t['transferencia_linhas'] as List? ?? const []))

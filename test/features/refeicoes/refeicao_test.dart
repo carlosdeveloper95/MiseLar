@@ -72,7 +72,7 @@ void main() {
       'id': 'doc',
       'data': '2026-12-14',
       'anulado_por_id': null,
-      'utilizadores': {'nome': 'Rui', 'email': 'rui@lar.pt'},
+      'autores': {'nome': null, 'apagada': true},
       'refeicoes': [
         {
           'refeicao': 'almoco',
@@ -105,7 +105,7 @@ void main() {
     expect(r.refeicao, TipoRefeicao.almoco);
     expect(r.armazem, 'Cozinha');
     expect(r.armazemId, 'cz');
-    expect(r.registadaPor, 'Rui');
+    expect(r.registadaPor, 'Conta apagada');
     expect(r.linhas.map((l) => l.menu), ['Menu normal', 'Dieta diabética']);
     expect(r.pessoas, 42);
     expect(r.teveFaltas, isTrue);

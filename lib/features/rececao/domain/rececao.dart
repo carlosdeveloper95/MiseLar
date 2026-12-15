@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/autor.dart';
 import '../../../core/utils/datas.dart';
 import '../../../core/utils/numeros.dart';
 import '../../produtos/domain/produto.dart';
@@ -93,7 +94,7 @@ class RececaoRegistada {
   });
 
   /// Colunas a pedir a partir de `documentos` (tipo = rececao).
-  static const colunas = 'id, data, anulado_por_id, utilizadores(nome, email), '
+  static const colunas = 'id, data, anulado_por_id, autores(nome, apagada), '
       'rececoes!inner(origem, fornecedor, armazens(nome), '
       'rececao_linhas(embalagem_id, designacao_embalagem, fator::text, quantidade_embalagens::text, preco_embalagem::text, '
       'produtos(nome, unidade_base), lotes(codigo, validade)))';
@@ -101,15 +102,13 @@ class RececaoRegistada {
   factory RececaoRegistada.deMapa(Map<String, dynamic> doc) {
     final r0 = doc['rececoes'];
     final r = (r0 is List ? r0.first : r0) as Map<String, dynamic>;
-    final u = doc['utilizadores'] as Map<String, dynamic>?;
-    final nome = (u?['nome'] as String?)?.trim();
     return RececaoRegistada(
       documentoId: doc['id'] as String,
       data: DateTime.parse(doc['data'] as String),
       origem: OrigemRececao.daBaseDeDados(r['origem'] as String),
       fornecedor: r['fornecedor'] as String?,
       armazem: (r['armazens'] as Map<String, dynamic>?)?['nome'] as String? ?? '',
-      registadaPor: (nome == null || nome.isEmpty) ? (u?['email'] as String? ?? '') : nome,
+      registadaPor: nomeDoAutor(doc['autores'] as Map<String, dynamic>?),
       anulada: doc['anulado_por_id'] != null,
       linhas: [
         for (final l in (r['rececao_linhas'] as List? ?? const []))

@@ -82,7 +82,7 @@ void main() {
           'id': 'd1',
           'data': '2026-12-14',
           'anulado_por_id': null,
-          'utilizadores': {'nome': '', 'email': 'ana@lar.pt'},
+          'autores': {'nome': 'ana@lar.pt', 'apagada': false},
           'rececoes': rececoes,
         };
     final r = {

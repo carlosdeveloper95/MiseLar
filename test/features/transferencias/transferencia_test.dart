@@ -54,7 +54,7 @@ void main() {
       'id': 'd1',
       'data': '2026-12-14',
       'anulado_por_id': 'x',
-      'utilizadores': {'nome': 'Carla Sousa', 'email': 'carla@lar.pt'},
+      'autores': {'nome': 'Carla Sousa', 'apagada': false},
       'transferencias': [
         {
           'origem': {'nome': 'Armazém Geral'},

@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/autor.dart';
 import '../../../core/utils/numeros.dart';
 
 enum TipoMovimento {
@@ -39,14 +40,12 @@ class Movimento {
   });
 
   static const colunas = 'id, data, registado_em, tipo, quantidade::text, produto_id, produtos(nome, unidade_base), '
-      'armazens(nome), lotes(codigo, validade), documentos(id, tipo, anulado_por_id), utilizadores(nome, email)';
+      'armazens(nome), lotes(codigo, validade), documentos(id, tipo, anulado_por_id), autores(nome, apagada)';
 
   factory Movimento.deMapa(Map<String, dynamic> m) {
     final p = m['produtos'] as Map<String, dynamic>;
     final l = m['lotes'] as Map<String, dynamic>?;
     final d = m['documentos'] as Map<String, dynamic>;
-    final u = m['utilizadores'] as Map<String, dynamic>?;
-    final nome = (u?['nome'] as String?)?.trim();
     return Movimento(
       id: m['id'] as String,
       data: DateTime.parse(m['data'] as String),
@@ -62,7 +61,7 @@ class Movimento {
       documentoId: d['id'] as String,
       tipoDocumento: d['tipo'] as String,
       documentoAnulado: d['anulado_por_id'] != null,
-      utilizador: (nome == null || nome.isEmpty) ? (u?['email'] as String? ?? '') : nome,
+      utilizador: nomeDoAutor(m['autores'] as Map<String, dynamic>?),
     );
   }
 

@@ -5,7 +5,7 @@
 --   no máximo uma vez por hora. Não se usa auth.users.last_sign_in_at porque a
 --   sessão fica aberta durante semanas.
 -- * autores: nome de quem registou algo na instituição atual, mesmo que já não
---   seja membro; nunca o email. Quem apagou a conta aparece com apagada = true.
+--   seja membro; nunca o email de quem saiu. Quem apagou a conta aparece com apagada = true.
 -- * Apagar a conta: a linha de utilizadores fica (o histórico aponta para ela),
 --   anonimizada; o login (auth.users) desaparece.
 -- =============================================================================
@@ -43,7 +43,14 @@ create view public.autores
 with (security_invoker = false)
 as
   select u.id,
-         case when u.apagada_em is null then u.nome end as nome,
+         case
+           when u.apagada_em is not null then null
+           when nullif(btrim(u.nome), '') is not null then u.nome
+           -- Quem ainda é membro e não tem nome: o email, que os colegas já veem.
+           when exists (select 1 from public.membros m
+                        where m.utilizador_id = u.id and m.instituicao_id = public.instituicao_atual())
+             then u.email
+         end as nome,
          u.apagada_em is not null as apagada
   from public.utilizadores u
   where exists (select 1 from public.membros m
@@ -53,7 +60,7 @@ as
      or exists (select 1 from public.movimentos mv
                 where mv.utilizador_id = u.id and mv.instituicao_id = public.instituicao_atual());
 comment on view public.autores is
-  'Nome de quem registou algo na instituição atual (ou é membro dela). Nunca tem o email.';
+  'Nome de quem registou algo na instituição atual (ou é membro dela). O email só aparece para membros atuais sem nome; nunca o de quem saiu.';
 
 -- -----------------------------------------------------------------------------
 -- Apagar a conta

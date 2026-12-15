@@ -1,5 +1,6 @@
 import 'package:decimal/decimal.dart';
 
+import '../../../core/utils/autor.dart';
 import '../../../core/utils/numeros.dart';
 import '../../../core/utils/texto.dart';
 import '../../produtos/domain/alergenio.dart';
@@ -104,15 +105,13 @@ class RefeicaoRegistada {
   });
 
   /// A partir de `documentos` (tipo = refeicao).
-  static const colunas = 'id, data, anulado_por_id, utilizadores(nome, email), '
+  static const colunas = 'id, data, anulado_por_id, autores(nome, apagada), '
       'refeicoes!inner(refeicao, armazem_id, armazens(nome), refeicao_linhas(pessoas, ordem, menus(nome))), '
       'movimentos(produto_id, quantidade::text, produtos(nome, unidade_base), lotes(codigo, validade))';
 
   factory RefeicaoRegistada.deMapa(Map<String, dynamic> doc) {
     final r0 = doc['refeicoes'];
     final r = (r0 is List ? r0.first : r0) as Map<String, dynamic>;
-    final u = doc['utilizadores'] as Map<String, dynamic>?;
-    final nome = (u?['nome'] as String?)?.trim();
     final linhas = ((r['refeicao_linhas'] as List?) ?? const []).cast<Map<String, dynamic>>().toList()
       ..sort((a, b) => (a['ordem'] as int).compareTo(b['ordem'] as int));
 
@@ -144,7 +143,7 @@ class RefeicaoRegistada {
       refeicao: TipoRefeicao.daBaseDeDados(r['refeicao'] as String),
       armazemId: r['armazem_id'] as String,
       armazem: (r['armazens'] as Map<String, dynamic>?)?['nome'] as String? ?? '',
-      registadaPor: (nome == null || nome.isEmpty) ? (u?['email'] as String? ?? '') : nome,
+      registadaPor: nomeDoAutor(doc['autores'] as Map<String, dynamic>?),
       anulada: doc['anulado_por_id'] != null,
       linhas: [
         for (final l in linhas)
