@@ -9,6 +9,7 @@ import '../../../core/widgets/dialogos.dart';
 import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
 import '../../autenticacao/data/repositorio_autenticacao.dart';
+import 'dialogo_apagar_conta.dart';
 import 'sessao_provider.dart';
 
 /// Primeira entrada de quem ainda não pertence a nenhuma instituição:
@@ -149,6 +150,13 @@ class _EcraBemVindoState extends ConsumerState<EcraBemVindo> {
                       ),
                     ),
                   ),
+                ),
+                const SizedBox(height: 24),
+                TextButton.icon(
+                  onPressed: () => apagarConta(context, ref),
+                  style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+                  icon: const Icon(Icons.no_accounts_outlined),
+                  label: const Text('Apagar a minha conta'),
                 ),
               ],
             ),

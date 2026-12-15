@@ -40,6 +40,9 @@ String? redirecionar({
   required AsyncValue<Sessao?> sessao,
 }) {
   if (!autenticado) return Rotas.publicas.contains(local) ? null : Rotas.entrar;
+  // O código de recuperação inicia a sessão antes de a palavra-passe mudar: o ecrã
+  // Recuperar fica aberto para mostrar um erro nesse passo, e sai sozinho no fim.
+  if (local == Rotas.recuperar) return null;
 
   final s = sessao.value;
   if (s == null) {

@@ -72,9 +72,19 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_instituicoes uuid[];
 begin
-  delete from public.membros where utilizador_id = old.id;
+  with sai as (
+    delete from public.membros where utilizador_id = old.id returning instituicao_id
+  )
+  select array_agg(instituicao_id) into v_instituicoes from sai;
   delete from public.convites where email = lower(coalesce(old.email, ''));
+  -- Uma instituição que fica sem membros fica também sem convites por aceitar: senão
+  -- quem fosse convidado entrava numa instituição sem ninguém da Administração.
+  delete from public.convites c
+  where c.instituicao_id = any (coalesce(v_instituicoes, '{}'))
+    and not exists (select 1 from public.membros m where m.instituicao_id = c.instituicao_id);
   update public.convites set convidado_por = null where convidado_por = old.id;
   update public.utilizadores
   set email = '', nome = null, instituicao_atual_id = null, apagada_em = now()

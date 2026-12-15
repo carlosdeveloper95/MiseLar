@@ -51,6 +51,12 @@ void main() {
     expect(ir(Rotas.definicoes), isNull);
   });
 
+  test('Recuperar não fecha a meio: o código já iniciou a sessão, falta mudar a palavra-passe', () {
+    expect(ir(Rotas.recuperar), isNull);
+    expect(ir(Rotas.recuperar, sessao: const AsyncLoading()), isNull);
+    expect(ir(Rotas.recuperar, sessao: AsyncData(_sessao())), isNull);
+  });
+
   test('a equipa só abre para a administração', () {
     expect(ir(Rotas.equipa), isNull);
     expect(ir(Rotas.equipa, sessao: AsyncData(_sessao(perfil: Perfil.cozinha))), Rotas.inicio);

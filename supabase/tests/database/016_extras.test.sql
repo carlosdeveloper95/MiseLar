@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(30);
+select plan(31);
 
 -- Administração (ana) e três pessoas da cozinha:
 --   carla sem extras, rui com "Receber mercadoria", pedro com "Pratos e menus".
@@ -120,7 +120,12 @@ select is((select perfil::text || pode_receber::text || pode_pratos_menus::text 
 select pg_temp.entrar_como(:'ana');
 select lives_ok(format($$ select public.alterar_perfil_membro(%L, 'cozinha') $$, :'pedro'),
   'alterar_perfil_membro continua a existir para as versões instaladas');
+-- Pelas versões instaladas: o pedro (com Pratos e menus) passa a Administração e volta.
+select public.alterar_perfil_membro(:'pedro', 'administracao');
+select public.alterar_perfil_membro(:'pedro', 'cozinha');
 reset role;
+select is((select pode_receber or pode_pratos_menus from public.membros where utilizador_id = :'pedro'), false,
+  'quem passa pela Administração volta à Cozinha sem extras');
 
 select * from finish();
 rollback;

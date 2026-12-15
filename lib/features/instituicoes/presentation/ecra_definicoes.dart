@@ -13,9 +13,9 @@ import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
 import '../../autenticacao/data/repositorio_autenticacao.dart';
 import '../../autenticacao/presentation/campo_palavra_passe.dart';
-import '../data/repositorio_instituicoes.dart';
 import '../domain/membro.dart';
 import '../domain/sessao.dart';
+import 'dialogo_apagar_conta.dart';
 import 'sessao_provider.dart';
 
 class EcraDefinicoes extends ConsumerWidget {
@@ -272,7 +272,7 @@ class _MinhaConta extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.no_accounts_outlined, color: Cores.tomate),
             title: Text('Apagar a minha conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-            onTap: () => _apagarConta(context, ref),
+            onTap: () => apagarConta(context, ref),
           ),
         ],
       ),
@@ -294,10 +294,6 @@ class _MinhaConta extends ConsumerWidget {
     if (mudou == true && context.mounted) mostrarMensagem(context, 'Palavra-passe mudada.');
   }
 
-  Future<void> _apagarConta(BuildContext context, WidgetRef ref) async {
-    final apagou = await showDialog<bool>(context: context, builder: (_) => const _DialogoApagarConta());
-    if (apagou == true) await ref.read(repositorioAutenticacaoProvider).sair();
-  }
 
   Future<void> _alterarNome(BuildContext context, WidgetRef ref) async {
     final controlador = TextEditingController(text: sessao.nome ?? '');
@@ -413,93 +409,6 @@ class _DialogoPalavraPasseState extends ConsumerState<_DialogoPalavraPasse> {
           child: const Text('Cancelar'),
         ),
         FilledButton(onPressed: _ocupado ? null : _guardar, child: const Text('Guardar')),
-      ],
-    );
-  }
-}
-
-/// Confirmação forte: só apaga depois de escrever APAGAR.
-class _DialogoApagarConta extends ConsumerStatefulWidget {
-  const _DialogoApagarConta();
-
-  @override
-  ConsumerState<_DialogoApagarConta> createState() => _DialogoApagarContaState();
-}
-
-class _DialogoApagarContaState extends ConsumerState<_DialogoApagarConta> {
-  static const _palavra = 'APAGAR';
-  final _confirmacao = TextEditingController();
-  bool _ocupado = false;
-  String? _erro;
-
-  @override
-  void dispose() {
-    _confirmacao.dispose();
-    super.dispose();
-  }
-
-  Future<void> _apagar() async {
-    setState(() {
-      _ocupado = true;
-      _erro = null;
-    });
-    try {
-      await ref.read(repositorioInstituicoesProvider).apagarMinhaConta();
-      if (mounted) Navigator.pop(context, true);
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _erro = mensagemDeErro(e);
-          _ocupado = false;
-        });
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final pode = !_ocupado && _confirmacao.text.trim() == _palavra;
-    return AlertDialog(
-      title: const Text('Apagar a minha conta?'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'A sua conta, o email e o nome são apagados e deixa de poder entrar. '
-              'Sai de todas as instituições.',
-              style: t.bodyLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'O que registou (receções, refeições, movimentos) fica na instituição, '
-              'com "Conta apagada" em vez do seu nome. Isto não se pode desfazer.',
-              style: t.bodyMedium?.copyWith(color: Cores.tintaSuave),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _confirmacao,
-              autocorrect: false,
-              textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(labelText: 'Escreva $_palavra para confirmar'),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (_erro != null) ...[const SizedBox(height: 12), FaixaErro(_erro!)],
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _ocupado ? null : () => Navigator.pop(context, false),
-          child: const Text('Cancelar'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
-          onPressed: pode ? _apagar : null,
-          child: const Text('Apagar conta'),
-        ),
       ],
     );
   }

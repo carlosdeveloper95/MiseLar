@@ -1,6 +1,6 @@
 begin;
 \ir _auxiliares.psql
-select plan(24);
+select plan(25);
 
 select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
 select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
@@ -89,6 +89,9 @@ select pg_temp.entrar_como(:'ze');
 select public.criar_instituicao('Casa') as casa \gset
 insert into public.convites (email, perfil) values ('rui@lar.teste.invalid', 'cozinha'), ('nova@casa.teste.invalid', 'cozinha');
 reset role;
+-- Um convite do Lar com o ze como autor (para ver que fica sem autor).
+insert into public.convites (instituicao_id, email, perfil, convidado_por)
+values (:'lar', 'joao@lar.teste.invalid', 'cozinha', :'ze');
 
 select pg_temp.entrar_como(:'rui');
 select lives_ok($$ select public.apagar_minha_conta() $$, 'a cozinha apaga a conta');
@@ -110,8 +113,10 @@ select lives_ok($$ select public.apagar_minha_conta() $$, 'o único membro de um
 reset role;
 select is((select count(*)::int from public.instituicoes where id = :'casa'), 1, 'a instituição fica');
 select is((select count(*)::int from public.membros where instituicao_id = :'casa'), 0, '... sem membros');
-select is((select convidado_por from public.convites where email = 'nova@casa.teste.invalid'), null,
-  'os convites que enviou ficam sem autor');
+select is((select count(*)::int from public.convites where instituicao_id = :'casa'), 0,
+  '... e sem convites por aceitar (ninguém entra numa instituição sem Administração)');
+select is((select convidado_por from public.convites where email = 'joao@lar.teste.invalid'), null,
+  'os convites que enviou noutras instituições ficam, sem autor');
 
 -- Apagar diretamente em auth.users (como no painel da Supabase) também anonimiza.
 select lives_ok(format($$ delete from auth.users where id = %L $$, :'paulo'), 'apagar no painel não falha');

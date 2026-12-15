@@ -166,6 +166,27 @@ begin
 end;
 $$;
 
+-- Os extras só existem na Cozinha. Qualquer caminho que ponha alguém na Administração
+-- (incluindo alterar_perfil_membro, usado pelas versões instaladas da app) desliga-os,
+-- para não voltarem ligados quando a pessoa passar outra vez a Cozinha.
+create function public.tg_membros_extras_so_cozinha()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.perfil = 'administracao' then
+    new.pode_receber := false;
+    new.pode_pratos_menus := false;
+  end if;
+  return new;
+end;
+$$;
+
+create trigger membros_extras_so_cozinha
+  before insert or update on public.membros
+  for each row execute function public.tg_membros_extras_so_cozinha();
+
 -- -----------------------------------------------------------------------------
 -- Receber mercadoria (mesmas funções, só muda a verificação de permissão)
 -- -----------------------------------------------------------------------------
@@ -670,7 +691,8 @@ revoke execute on function
   public.pode_pratos_menus(),
   public.exigir_receber(),
   public.exigir_pratos_menus(),
-  public.alterar_membro(uuid, public.perfil, boolean, boolean)
+  public.alterar_membro(uuid, public.perfil, boolean, boolean),
+  public.tg_membros_extras_so_cozinha()
 from public, anon;
 grant execute on function
   public.pode_receber(),
