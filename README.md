@@ -129,7 +129,10 @@ flutter test
 1. Na app, toque em **Criar conta** (localmente não é pedida confirmação de email).
 2. Crie a instituição: fica com o perfil **Administração**.
 3. Em **Definições → Pessoas e convites**, convide a equipa por email com o perfil
-   **Administração** ou **Cozinha**.
+   **Administração** ou **Cozinha**. À Cozinha pode juntar os extras **Receber mercadoria**
+   (rececionista) e **Pratos e menus** (chefe de cozinha). Depois de criar o convite,
+   **Partilhar** envia à pessoa um texto com os passos (o endereço vem de
+   `--dart-define=LINK_APP=...`; os workflows põem o da versão web).
 4. A pessoa convidada cria conta com esse email e entra logo na instituição.
 5. Em **Definições → Armazéns**, escolha onde se recebe a mercadoria e o destino das
    transferências (a Cozinha, de onde saem as refeições); em **Definições**, os dias de aviso
@@ -151,6 +154,10 @@ supabase db push
 
 3. Em *Authentication → Providers → Email*: manter **Confirm email** ligado e
    pôr o comprimento mínimo da palavra-passe em 8.
+   Em *Authentication → Emails → Templates → Reset password*, usar o texto de
+   `supabase/templates/recuperar.html` (código de 6 algarismos para recuperar a
+   palavra-passe; ver `PUBLICACAO.md`, secção 1). Localmente o código aparece no Mailpit
+   (http://127.0.0.1:54324).
 4. Criar `ambiente/producao.json` com o URL do projeto e a *publishable key*
    (*Project Settings → API Keys*) e compilar com `--dart-define-from-file=ambiente/producao.json`.
 

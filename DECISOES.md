@@ -409,12 +409,8 @@ No início da fase 8 ficaram respondidas P7.1 e P7.2 (ver fase 7).
 - **P8.1** O identificador da app nas lojas (`pt.stocklar.stocklar`) **não se pode mudar**
   depois do primeiro envio, e o nome "StockLar" é provisório. Fica este, ou prefere outro
   (por exemplo com o domínio da instituição, `pt.<dominio>.stocklar`) antes do primeiro envio?
-- **P8.2** A Google e a Apple exigem, para **publicar** (não para os testes internos), que
-  quem cria conta na app a possa **apagar dentro da app** (e, na Google, também por um
-  link na web). A especificação não fala disto. Proposta: em *Definições → A minha conta*,
-  "Apagar a minha conta", com confirmação; recusa se a pessoa for a única administradora
-  de uma instituição com outras pessoas; os movimentos ficam (são registos da instituição)
-  com o nome apagado. Faço-o antes da publicação?
+- **P8.2** ~~Apagar a conta dentro da app~~ — **respondida** (2026-12-14): "Apagar a minha
+  conta" em *Definições → A minha conta*; ver a secção "Gerir utilizadores" (DU.1, DU.8).
 - **P8.3** As duas lojas pedem um **URL de política de privacidade**. Quem a escreve e onde
   fica (site da instituição)? Posso preparar um rascunho com o que a app recolhe (email,
   nome, dados de stock da instituição, servidor na UE) para ser revisto.
@@ -471,3 +467,48 @@ quantidade e preço. Desenho aprovado em
   resposta ficar cortada (fatura muito longa), a mensagem pede para fotografar por partes.
 - **DF.13** Uma quantidade da fatura absurda (que daria 0 unidades base por unidade) não é
   aprendida e não impede o registo.
+
+## Gerir utilizadores
+
+Pedido: a melhor forma de gerir os utilizadores. Escolhida a opção **C — perfis base +
+extras** (Administração e Cozinha, mais "Receber mercadoria" e "Pratos e menus" para a
+Cozinha). Desenho aprovado em `docs/superpowers/specs/2026-12-14-gerir-utilizadores-design.md`.
+
+- **DU.1** Quem apaga a conta e era o **único membro** de uma instituição deixa-a sem
+  membros (os dados ficam; ninguém os vê). Se houver outras pessoas e for a única da
+  Administração, a conta **não** se apaga: tem de passar outra pessoa a Administração
+  primeiro.
+- **DU.2** **Ver** as receções registadas continua aberto a toda a equipa; só **registar**
+  (e criar produtos novos e ler faturas) precisa de "Receber mercadoria". Anular receções
+  e alterar produtos existentes continuam só da Administração.
+- **DU.3** Os colegas veem o **último acesso** uns dos outros na Equipa ("hoje", "ontem",
+  "há 3 dias", "nunca"), como já veem o email. Guarda-se no máximo uma vez por hora.
+- **DU.4** O link no texto do convite é o da **versão web** (`LINK_APP`, posto pelos
+  workflows: `https://<utilizador>.github.io/<repositório>/`); de lá a pessoa cria a conta
+  ou segue para a loja quando a app estiver publicada.
+- **DU.5** Os extras só existem para a Cozinha: ao passar alguém a Administração, os
+  interruptores desaparecem e os extras guardados ficam desligados (a Administração já
+  pode tudo).
+- **DU.6** No histórico (receções, transferências, refeições, movimentos) o autor vem da
+  vista `autores`, que **nunca** dá o email de quem saiu: quem apagou a conta aparece como
+  "Conta apagada"; quem saiu sem nome, "Antigo membro"; quem ainda é membro e não tem nome
+  aparece pelo email (como antes, e como na Equipa).
+- **DU.7** Recuperar a palavra-passe com um **código de 6 algarismos** enviado por email
+  (em vez de um link), porque o link abriria o browser e não a app. A mensagem é sempre a
+  mesma, haja ou não conta com aquele email.
+- **DU.8** Apagar a conta: escrever **APAGAR** para confirmar. Apaga o email e o nome e
+  tira a pessoa de todas as instituições; o que registou fica, com "Conta apagada".
+
+### Decisões de execução
+
+- Os testes antigos que esperavam "Só a administração…" para a Cozinha passam às mensagens
+  novas ("Não tem permissão para receber mercadoria." / "…alterar pratos e menus.").
+- As funções recriadas partem da definição que está na base, só com a verificação trocada.
+- Ao apagar a conta, também se limpa a instituição atual da pessoa e o "convidado por" nos
+  convites que enviou.
+- Os avisos e listas vazias deixam de dizer "a administração" onde quem cria pode ser a
+  Cozinha com um extra.
+- O campo de palavra-passe aceita um rótulo ("Nova palavra-passe"); os erros de código
+  expirado e de palavra-passe igual à anterior têm mensagens próprias.
+- Depois de apagar a conta, a saída da sessão é recusada pelo servidor (a conta já não
+  existe), mas a app limpa a sessão e volta a *Entrar* na mesma (verificado no browser).

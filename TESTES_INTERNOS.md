@@ -111,7 +111,38 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
 1. **C**: criar conta nova com outro email e criar a instituição "Outro Lar". → Não vê nada
    do "Lar de Teste" (produtos, stock, refeições).
 
-## 10. Uso no dia a dia
+## 10. Pessoas e contas
+
+1. **A**: *Definições → Pessoas e convites*. → Cada pessoa mostra o perfil, o email e o
+   **Último acesso** ("hoje", "ontem", "há 3 dias" ou "nunca").
+2. **A**: tocar em **C**, ligar **Receber mercadoria** e *Guardar*. → Aparece a etiqueta
+   "Receber mercadoria" por baixo de C.
+3. **C**: fechar e voltar a abrir a app. → No início aparece *Receber mercadoria*; consegue
+   registar uma receção e criar um produto novo, mas **não** consegue alterar um produto
+   existente nem anular uma receção. Em *Definições → A minha conta* o perfil diz
+   "Também: Receber mercadoria".
+4. **A**: desligar o extra e ligar **Pratos e menus**. → **C** (depois de reabrir) já não vê
+   *Receber mercadoria*, mas pode criar e alterar pratos e menus.
+5. **A**: *Convidar pessoa* com um terceiro email, Cozinha, com um extra → *Criar convite* →
+   **Partilhar** (na mensagem do fundo, ou o ícone ao lado do convite). → Abre a folha de
+   partilha do telemóvel com um texto com o nome da instituição, o perfil, o email a usar,
+   os passos e o endereço da versão web. Envie-o por WhatsApp ou email e confirme que se lê
+   bem.
+6. **C**: *Sair* → *Esqueci-me da palavra-passe* → email de C → *Enviar código*. → Chega um
+   email com um **código de 6 algarismos** (precisa do modelo *Reset password* e do SMTP,
+   `PUBLICACAO.md` secção 1). Escrever o código e uma palavra-passe nova. → Entra na app;
+   da vez seguinte, entra com a nova. Um código errado mostra "O código está errado ou já
+   expirou. Peça outro."
+7. **C**: *Definições → A minha conta → Mudar palavra-passe*. → Pede a nova duas vezes; se
+   forem diferentes avisa; ao guardar diz "Palavra-passe mudada."
+8. **A** (única pessoa da Administração): *Apagar a minha conta* → escrever APAGAR. →
+   **Recusa**: tem de passar outra pessoa a Administração primeiro.
+9. Com uma conta de teste que registou alguma coisa (por exemplo **C** com o extra de
+   receber): *Apagar a minha conta* → escrever **APAGAR** → *Apagar conta*. → Volta ao ecrã
+   de entrada e já não consegue entrar com aquele email. **A** deixa de ver essa pessoa na
+   Equipa, e no histórico o que ela registou aparece como "Registada por **Conta apagada**".
+
+## 11. Uso no dia a dia
 
 - Sem rede (modo de avião): a app mostra uma mensagem simples em português; com a rede de
   volta, tentar outra vez funciona.

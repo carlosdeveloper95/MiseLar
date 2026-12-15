@@ -45,6 +45,18 @@ Tudo pelo browser, sem precisar do projeto no computador:
      instituição) e volte a ligá-lo;
    - *URL Configuration → Site URL*: o site da instituição (é para onde vai quem toca no
      link de confirmação; a conta fica confirmada e a pessoa entra na app).
+   - **Atenção aos convites:** com *Confirm email* desligado, a Supabase dá qualquer email
+     como confirmado. Quem criar conta com um email convidado entra logo na instituição,
+     mesmo que o email não seja seu. Use convites só dentro do grupo de teste enquanto
+     *Confirm email* estiver desligado; **ligue-o (com SMTP próprio) antes de convidar
+     pessoas de fora**;
+   - *Emails → Templates → Reset password* (para **recuperar a palavra-passe com código**):
+     assunto `Código para mudar a palavra-passe do StockLar` e, no corpo, o texto de
+     `supabase/templates/recuperar.html` (o que interessa é `{{ .Token }}`, o código de 6
+     algarismos que a pessoa escreve na app). Sem isto, o email traz um link em vez do
+     código e a app não o consegue usar. Deixe o comprimento do código em **6** (*Sign In /
+     Providers → Email → Email OTP Length*). Tal como a confirmação, este email só chega a
+     toda a gente depois de configurar o SMTP próprio;
 6. Copiar o **Project URL** e a **publishable key** (*Project Settings → API Keys*) para os
    segredos `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` (secção 4).
 
@@ -110,7 +122,11 @@ O ficheiro fica em `build/app/outputs/bundle/release/app-release.aab`.
    - **Público-alvo**: maiores de 18.
    - **Segurança dos dados**: recolhe email e nome (conta), dados guardados no servidor
      Supabase na UE, transmitidos com encriptação, não partilhados com terceiros, não
-     usados para publicidade. A pessoa pode pedir para apagar a conta (ver P8.2).
+     usados para publicidade. A pessoa pode **apagar a conta** na app (*Definições → A
+     minha conta → Apagar a minha conta*).
+   - **Link para apagar a conta** (a Google pede um endereço na web): o da versão web
+     (secção 8), `https://<utilizador>.github.io/<repositório>/`. Explicar na loja: "Entre
+     com a sua conta e vá a Definições → A minha conta → Apagar a minha conta".
    - **Política de privacidade**: URL público (ver P8.3).
 
 ### 2.3 Envio automático (uma vez)
@@ -267,6 +283,10 @@ enquanto não há conta da Apple (secção 3), e também abre num computador.
 3. No iPhone, abrir o endereço no **Safari** → botão Partilhar → **Adicionar ao ecrã
    principal**. Fica com o ícone do StockLar e abre em ecrã inteiro, como uma app.
 4. Entrar com a mesma conta da app. Os dados são os mesmos (o servidor é o mesmo).
+
+Este endereço é também o que vai no texto dos **convites** (botão *Partilhar* na Equipa) e
+o **link para apagar a conta** pedido pela Google Play (secção 2.2). Os workflows põem-no
+sozinhos na app (`LINK_APP`).
 
 Voltar a correr o workflow sempre que houver uma versão nova (quem já tem o site aberto
 vê a nova ao recarregar). Diferenças para a app instalada: abre um pouco mais devagar da

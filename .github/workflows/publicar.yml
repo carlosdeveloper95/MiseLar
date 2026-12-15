@@ -83,8 +83,8 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          flutter build appbundle --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json
-          flutter build apk --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json
+          flutter build appbundle --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json --dart-define=LINK_APP="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          flutter build apk --release --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json --dart-define=LINK_APP="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
       - name: Verificar o APK (pacote, versão e permissão de Internet)
         run: |
@@ -157,7 +157,7 @@ jobs:
 
       - name: Compilar sem assinar (verificação)
         if: steps.envio.outputs.enviar != '1'
-        run: flutter build ios --release --no-codesign --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json
+        run: flutter build ios --release --no-codesign --build-number="$NUMERO" --dart-define-from-file=ambiente/producao.json --dart-define=LINK_APP="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
 
       - name: Arquivar, assinar e enviar para o TestFlight
         if: steps.envio.outputs.enviar == '1'
