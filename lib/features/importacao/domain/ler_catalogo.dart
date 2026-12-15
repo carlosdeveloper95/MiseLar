@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
 
 import '../../../core/utils/texto.dart';
@@ -15,6 +17,34 @@ const _tipos = {'sopa', 'prato', 'sobremesa', 'outro'};
 
 String _normalizar(String s) => semAcentos(s.trim().toLowerCase()).replaceAll(RegExp(r'\s+'), ' ');
 
+/// O pacote excel só encontra as folhas quando os destinos em
+/// `xl/_rels/workbook.xml.rels` são relativos («worksheets/sheet1.xml»). Algumas
+/// ferramentas escrevem-nos absolutos («/xl/worksheets/sheet1.xml»), o que também é
+/// válido: nesse caso reescreve-se o ficheiro de relações. Um zip ilegível segue
+/// tal como veio e o erro aparece adiante.
+Uint8List _destinosRelativos(Uint8List bytes) {
+  const rels = 'xl/_rels/workbook.xml.rels';
+  try {
+    final zip = ZipDecoder().decodeBytes(bytes);
+    final ficheiro = zip.findFile(rels);
+    if (ficheiro == null) return bytes;
+    final texto = utf8.decode(ficheiro.content as List<int>);
+    if (!texto.contains('Target="/xl/')) return bytes;
+    final novo = utf8.encode(texto.replaceAll('Target="/xl/', 'Target="'));
+    final saida = Archive();
+    for (final f in zip.files) {
+      if (f.name == rels) {
+        saida.addFile(ArchiveFile(rels, novo.length, novo));
+      } else {
+        saida.addFile(f);
+      }
+    }
+    return Uint8List.fromList(ZipEncoder().encode(saida)!);
+  } catch (_) {
+    return bytes;
+  }
+}
+
 /// Lê o .xlsx do catálogo. Nunca lança: problemas no ficheiro vêm em [CatalogoLido.erros].
 CatalogoLido lerCatalogo(Uint8List bytes) {
   CatalogoLido soErro(String mensagem) =>
@@ -23,7 +53,7 @@ CatalogoLido lerCatalogo(Uint8List bytes) {
   if (bytes.length > tamanhoMaximoBytes) return soErro('O ficheiro tem mais de 5 MB.');
   final Excel excel;
   try {
-    excel = Excel.decodeBytes(bytes);
+    excel = Excel.decodeBytes(_destinosRelativos(bytes));
   } catch (_) {
     return soErro('O ficheiro não é um Excel (.xlsx) válido.');
   }

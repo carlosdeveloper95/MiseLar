@@ -9,6 +9,7 @@ environment:
 dependencies:
   decimal: ^3.2.7
   excel: ^4.0.6
+  archive: ^3.6.1
   file_picker: ^13.6.3
   flutter:
     sdk: flutter
@@ -34,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icone/icone.png
+    - assets/modelos/
   fonts:
     - family: AtkinsonHyperlegibleNext
       fonts:

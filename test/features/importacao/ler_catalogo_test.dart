@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:excel/excel.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stocklar/features/importacao/domain/catalogo_lido.dart';
@@ -32,7 +33,37 @@ const _cabPratos = ['Prato', 'Tipo', 'Produto', 'Quantidade por pessoa', 'Unidad
 
 List<String> mensagens(CatalogoLido c) => [for (final e in c.erros) '${e.folha}|${e.linha}|${e.mensagem}'];
 
+/// O mesmo .xlsx com os destinos das folhas em caminho absoluto («/xl/worksheets/…»),
+/// como os escrevem algumas ferramentas (openpyxl, por exemplo). É OOXML válido.
+Uint8List comDestinosAbsolutos(Uint8List bytes) {
+  final origem = ZipDecoder().decodeBytes(bytes);
+  final destino = Archive();
+  for (final f in origem.files) {
+    var conteudo = f.content as List<int>;
+    if (f.name == 'xl/_rels/workbook.xml.rels') {
+      final texto = String.fromCharCodes(conteudo).replaceAll('Target="worksheets/', 'Target="/xl/worksheets/');
+      expect(texto, contains('Target="/xl/worksheets/'));
+      conteudo = texto.codeUnits;
+    }
+    destino.addFile(ArchiveFile(f.name, conteudo.length, conteudo));
+  }
+  return Uint8List.fromList(ZipEncoder().encode(destino)!);
+}
+
 void main() {
+  test('lê ficheiros com os destinos das folhas em caminho absoluto', () {
+    final c = lerCatalogo(comDestinosAbsolutos(xlsx({
+      'Armazéns': [
+        ['Nome'],
+        ['Despensa'],
+      ],
+    })));
+    expect(mensagens(c), isEmpty);
+    expect(c.dados['armazens'], [
+      {'nome': 'Despensa', 'linha': 2},
+    ]);
+  });
+
   test('lê as quatro folhas e agrupa linhas repetidas', () {
     final c = lerCatalogo(xlsx({
       'Instruções': [
