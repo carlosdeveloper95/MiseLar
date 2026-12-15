@@ -7,10 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:stocklar/core/tema/tema.dart';
 import 'package:stocklar/core/utils/partilhar.dart';
+import 'package:stocklar/features/alertas/presentation/alertas_providers.dart';
 import 'package:stocklar/features/importacao/data/repositorio_importacao.dart';
 import 'package:stocklar/features/importacao/domain/catalogo_lido.dart';
 import 'package:stocklar/features/importacao/domain/resumo_importacao.dart';
 import 'package:stocklar/features/importacao/presentation/ecra_importar.dart';
+import 'package:stocklar/features/stock/presentation/stock_providers.dart';
 
 class _RepoFalso extends Mock implements RepositorioImportacao {}
 
@@ -21,6 +23,8 @@ ResumoImportacao _resumo({
   ({int criar, int atualizar}) pratos = (criar: 0, atualizar: 0),
   List<ErroImportacao> erros = const [],
   bool gravado = false,
+  ({int lotes, int armazens}) stock = (lotes: 0, armazens: 0),
+  List<String> armazensComStock = const [],
 }) =>
     ResumoImportacao(
       contagens: {
@@ -31,12 +35,16 @@ ResumoImportacao _resumo({
       },
       erros: erros,
       gravado: gravado,
+      stock: stock,
+      armazensComStock: armazensComStock,
     );
 
 void main() {
   late _RepoFalso repo;
   late List<(Uint8List, String)> partilhados;
   ({String nome, Uint8List bytes})? escolhido;
+  late int leiturasStock;
+  late int leiturasAlertas;
 
   setUpAll(() => registerFallbackValue(<String, dynamic>{}));
 
@@ -44,6 +52,8 @@ void main() {
     repo = _RepoFalso();
     partilhados = [];
     escolhido = null;
+    leiturasStock = 0;
+    leiturasAlertas = 0;
   });
 
   Future<void> abrir(WidgetTester tester) async {
@@ -56,6 +66,14 @@ void main() {
           repositorioImportacaoProvider.overrideWithValue(repo),
           escolherExcelProvider.overrideWithValue(() async => escolhido),
           partilharFicheiroProvider.overrideWithValue((bytes, nome) async => partilhados.add((bytes, nome))),
+          stockProvider.overrideWith((ref, armazemId) async {
+            leiturasStock++;
+            return [];
+          }),
+          alertasProvider.overrideWith((ref) async {
+            leiturasAlertas++;
+            return [];
+          }),
         ],
         child: MaterialApp(theme: TemaApp.claro(), home: const EcraImportar()),
       ),
@@ -157,5 +175,54 @@ void main() {
     expect(r.contagens['menus'], (criar: 4, atualizar: 0));
     expect(r.erros.single.toString(), 'Menus, linha 3: O prato «X» não existe (nem no ficheiro nem na instituição).');
     expect(r.gravado, isFalse);
+  });
+
+  testWidgets('stock: mostra lotes e armazéns, avisa que soma e atualiza o stock e os alertas', (tester) async {
+    when(() => repo.simular(any())).thenAnswer(
+      (_) async => _resumo(stock: (lotes: 87, armazens: 3), armazensComStock: ['Armazém Geral']),
+    );
+    when(() => repo.importar(any())).thenAnswer(
+      (_) async => _resumo(stock: (lotes: 87, armazens: 3), gravado: true),
+    );
+    await abrir(tester);
+    final container = ProviderScope.containerOf(tester.element(find.byType(EcraImportar)));
+    await container.read(stockProvider(null).future);
+    await container.read(alertasProvider.future);
+    await escolher(tester, 'lar.xlsx', _exemplo);
+
+    expect(find.text('Stock: 87 lotes em 3 armazéns'), findsOneWidget);
+    expect(find.text('O «Armazém Geral» já tem stock: a importação soma ao que existe.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'Importar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Importação concluída.'), findsOneWidget);
+
+    await container.read(stockProvider(null).future);
+    await container.read(alertasProvider.future);
+    expect(leiturasStock, 2);
+    expect(leiturasAlertas, 2);
+  });
+
+  testWidgets('stock: um lote em um armazém; sem lotes não aparece', (tester) async {
+    var resposta = _resumo(stock: (lotes: 1, armazens: 1));
+    when(() => repo.simular(any())).thenAnswer((_) async => resposta);
+    await abrir(tester);
+    await escolher(tester, 'lar.xlsx', _exemplo);
+    expect(find.text('Stock: 1 lote em 1 armazém'), findsOneWidget);
+    expect(find.textContaining('já tem stock'), findsNothing);
+
+    resposta = _resumo(produtos: (criar: 1, atualizar: 0));
+    await escolher(tester, 'lar.xlsx', _exemplo);
+    expect(find.textContaining('Stock:'), findsNothing);
+  });
+
+  test('o resumo lê o stock da resposta do servidor', () {
+    final r = ResumoImportacao.fromJson({
+      'stock': {'lotes': 87, 'armazens': 3, 'com_stock': ['Armazém Geral', 'Cozinha']},
+      'erros': [],
+      'gravado': false,
+    });
+    expect(r.stock, (lotes: 87, armazens: 3));
+    expect(r.armazensComStock, ['Armazém Geral', 'Cozinha']);
+    expect(ResumoImportacao.fromJson({'erros': []}).stock, (lotes: 0, armazens: 0));
   });
 }

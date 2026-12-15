@@ -69,7 +69,7 @@ void main() {
   testWidgets('a administração vê importar de Excel', (tester) async {
     await abrir(tester, perfil: Perfil.administracao);
     expect(find.text('Importar de Excel'), findsOneWidget);
-    expect(find.text('Armazéns, produtos, pratos e menus de uma folha de Excel.'), findsOneWidget);
+    expect(find.text('Armazéns, produtos, pratos, menus e stock de uma folha de Excel.'), findsOneWidget);
   });
 
   testWidgets('mostra os extras da pessoa', (tester) async {

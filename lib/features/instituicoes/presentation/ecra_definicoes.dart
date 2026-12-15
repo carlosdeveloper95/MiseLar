@@ -70,7 +70,7 @@ class EcraDefinicoes extends ConsumerWidget {
                       child: ListTile(
                         leading: const Icon(Icons.upload_file_rounded),
                         title: const Text('Importar de Excel'),
-                        subtitle: const Text('Armazéns, produtos, pratos e menus de uma folha de Excel.'),
+                        subtitle: const Text('Armazéns, produtos, pratos, menus e stock de uma folha de Excel.'),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: () => context.push(Rotas.importar),
                       ),

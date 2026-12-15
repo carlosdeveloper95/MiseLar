@@ -6,14 +6,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/tema/cores.dart';
 import '../../../core/utils/erros.dart';
 import '../../../core/utils/partilhar.dart';
+import '../../../core/widgets/aviso.dart';
 import '../../../core/widgets/botao_ocupado.dart';
 import '../../../core/widgets/dialogos.dart';
 import '../../../core/widgets/estados.dart';
 import '../../../core/widgets/secao.dart';
+import '../../alertas/presentation/alertas_providers.dart';
 import '../../armazens/presentation/armazens_providers.dart';
 import '../../menus/presentation/menus_providers.dart';
 import '../../pratos/presentation/pratos_providers.dart';
 import '../../produtos/presentation/produtos_providers.dart';
+import '../../rececao/presentation/rececao_providers.dart';
+import '../../stock/presentation/stock_providers.dart';
 import '../data/repositorio_importacao.dart';
 import '../domain/catalogo_lido.dart';
 import '../domain/ler_catalogo.dart';
@@ -33,7 +37,7 @@ final escolherExcelProvider = Provider<Future<({String nome, Uint8List bytes})?>
   },
 );
 
-/// Importar armazéns, produtos, pratos e menus de um Excel (só a Administração).
+/// Importar armazéns, produtos, pratos, menus e stock de um Excel (só a Administração).
 class EcraImportar extends ConsumerStatefulWidget {
   const EcraImportar({super.key});
 
@@ -110,7 +114,10 @@ class _EcraImportarState extends ConsumerState<EcraImportar> {
         ..invalidate(categoriasProvider)
         ..invalidate(pratosProvider)
         ..invalidate(menusProvider)
-        ..invalidate(armazensProvider);
+        ..invalidate(armazensProvider)
+        ..invalidate(stockProvider)
+        ..invalidate(alertasProvider)
+        ..invalidate(rececoesProvider);
       setState(() {
         _nome = null;
         _lido = null;
@@ -141,7 +148,7 @@ class _EcraImportarState extends ConsumerState<EcraImportar> {
                 children: [
                   const SizedBox(height: 16),
                   const Text(
-                    'Traga de uma vez os armazéns, os produtos, os pratos e os menus. '
+                    'Traga de uma vez os armazéns, os produtos, os pratos, os menus e o stock. '
                     'Descarregue o modelo, preencha-o no Excel e escolha o ficheiro. '
                     'Antes de gravar, vê o que vai mudar. Nada é apagado.',
                   ),
@@ -170,6 +177,13 @@ class _EcraImportarState extends ConsumerState<EcraImportar> {
                   if (_resumo != null && erros.isEmpty) ...[
                     const TituloSecao('O que vai mudar'),
                     _Contagens(_resumo!),
+                    for (final armazem in _resumo!.armazensComStock) ...[
+                      const SizedBox(height: 8),
+                      Aviso(
+                        'O «$armazem» já tem stock: a importação soma ao que existe.',
+                        tipo: TipoAviso.atencao,
+                      ),
+                    ],
                   ],
                   if (erros.isNotEmpty) ...[
                     TituloSecao(erros.length == 1 ? 'Há 1 erro a corrigir' : 'Há ${erros.length} erros a corrigir'),
@@ -222,6 +236,8 @@ class _Contagens extends StatelessWidget {
     final linhas = [
       for (final chave in ResumoImportacao.chaves)
         if (resumo.contagens[chave] case final c? when c.criar + c.atualizar > 0) _linha(_titulos[chave]!, c),
+      if (resumo.stock case (lotes: final lotes, armazens: final armazens) when lotes > 0)
+        'Stock: $lotes ${lotes == 1 ? 'lote' : 'lotes'} em $armazens ${armazens == 1 ? 'armazém' : 'armazéns'}',
     ];
     return Card(
       child: Column(
