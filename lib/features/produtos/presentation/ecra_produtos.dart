@@ -57,12 +57,12 @@ class _EcraProdutosState extends ConsumerState<EcraProdutos> {
 
   @override
   Widget build(BuildContext context) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final podeCriar = ref.watch(sessaoProvider).value?.podeReceber ?? false;
     final produtos = ref.watch(produtosProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Produtos')),
-      floatingActionButton: admin
+      floatingActionButton: podeCriar
           ? FloatingActionButton.extended(
               onPressed: () => context.push(Rotas.produtoNovo),
               icon: const Icon(Icons.add_rounded),
@@ -78,10 +78,10 @@ class _EcraProdutosState extends ConsumerState<EcraProdutos> {
               return EstadoVazio(
                 icone: Icons.inventory_2_outlined,
                 titulo: 'Ainda não há produtos',
-                texto: admin
+                texto: podeCriar
                     ? 'Crie os produtos que entram na despensa: arroz, leite, frango…'
-                    : 'A administração ainda não criou produtos.',
-                acao: admin
+                    : 'Ainda não foram criados produtos.',
+                acao: podeCriar
                     ? FilledButton.icon(
                         onPressed: () => context.push(Rotas.produtoNovo),
                         icon: const Icon(Icons.add_rounded),

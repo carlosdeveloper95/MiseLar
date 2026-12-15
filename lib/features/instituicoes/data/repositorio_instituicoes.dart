@@ -32,6 +32,22 @@ class RepositorioInstituicoes {
       if (i.id == atualId) atual = i;
     }
 
+    // Extras da pessoa na instituição atual (só contam no perfil cozinha).
+    var receber = false;
+    var pratosMenus = false;
+    if (atualId != null) {
+      final m = await _cliente
+          .from('membros')
+          .select('pode_receber, pode_pratos_menus')
+          .eq('utilizador_id', utilizador.id)
+          .eq('instituicao_id', atualId)
+          .maybeSingle();
+      receber = (m?['pode_receber'] as bool?) ?? false;
+      pratosMenus = (m?['pode_pratos_menus'] as bool?) ?? false;
+    }
+
+    await registarAcesso();
+
     return Sessao(
       utilizadorId: utilizador.id,
       email: dados['email'] as String,
@@ -39,7 +55,18 @@ class RepositorioInstituicoes {
       instituicao: atual,
       perfil: perfil == null ? null : Perfil.daBaseDeDados(perfil),
       instituicoes: instituicoes,
+      extraReceber: receber,
+      extraPratosMenus: pratosMenus,
     );
+  }
+
+  /// Guarda o último acesso (o servidor só escreve uma vez por hora). Nunca falha.
+  Future<void> registarAcesso() async {
+    try {
+      await _cliente.rpc<dynamic>('registar_acesso');
+    } catch (_) {
+      // O último acesso é informativo: um erro aqui não pode impedir de usar a app.
+    }
   }
 
   Future<String> criarInstituicao(String nome) async {

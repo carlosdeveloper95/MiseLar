@@ -8,8 +8,10 @@ import 'package:stocklar/features/instituicoes/domain/sessao.dart';
 
 const _lar = Instituicao(id: 'i1', nome: 'Lar', diasAlertaValidade: 7);
 
-Sessao _sessao({Perfil? perfil}) => Sessao(
+Sessao _sessao({Perfil? perfil, bool receber = false, bool pratosMenus = false}) => Sessao(
       utilizadorId: 'u1',
+      extraReceber: receber,
+      extraPratosMenus: pratosMenus,
       email: 'ana@lar.pt',
       instituicao: perfil == null ? null : _lar,
       perfil: perfil,
@@ -92,5 +94,21 @@ void main() {
   test('atalhos dos alertas levam o armazém e o lote', () {
     expect(Rotas.contagemDe('a1'), '/contagem?armazem=a1');
     expect(Rotas.abateDe(armazemId: 'a1', loteId: 'l1'), '/abate?armazem=a1&lote=l1');
+  });
+
+  test('os extras abrem só os ecrãs deles', () {
+    final recebe = AsyncData(_sessao(perfil: Perfil.cozinha, receber: true));
+    final pratos = AsyncData(_sessao(perfil: Perfil.cozinha, pratosMenus: true));
+    final semExtras = AsyncData(_sessao(perfil: Perfil.cozinha));
+    expect(ir(Rotas.rececao, sessao: recebe), isNull);
+    expect(ir(Rotas.rececoes, sessao: recebe), isNull);
+    expect(ir(Rotas.produtoNovo, sessao: recebe), isNull);
+    expect(ir(Rotas.pratoNovo, sessao: recebe), Rotas.inicio);
+    expect(ir(Rotas.equipa, sessao: recebe), Rotas.inicio);
+    expect(ir(Rotas.pratoNovo, sessao: pratos), isNull);
+    expect(ir(Rotas.menuNovo, sessao: pratos), isNull);
+    expect(ir(Rotas.rececao, sessao: pratos), Rotas.inicio);
+    expect(ir(Rotas.rececao, sessao: semExtras), Rotas.inicio);
+    expect(ir(Rotas.pratoNovo, sessao: semExtras), Rotas.inicio);
   });
 }

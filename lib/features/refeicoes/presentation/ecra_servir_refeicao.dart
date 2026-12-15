@@ -37,7 +37,7 @@ class EcraServirRefeicao extends ConsumerWidget {
     final armazens = ref.watch(armazensProvider);
     final predefinidos = ref.watch(armazensPredefinidosProvider);
     final menus = ref.watch(menusProvider);
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final admin = ref.watch(sessaoProvider).value?.podePratosMenus ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -73,7 +73,7 @@ class EcraServirRefeicao extends ConsumerWidget {
                   titulo: 'Ainda não há menus',
                   texto: admin
                       ? 'Para servir uma refeição, crie primeiro os pratos e os menus (no ecrã inicial).'
-                      : 'Para servir uma refeição, a administração tem de criar os menus.',
+                      : 'Para servir uma refeição, é preciso criar primeiro os pratos e os menus (peça a quem trata deles).',
                 ),
         _ => const EstadoCarregamento(),
       },

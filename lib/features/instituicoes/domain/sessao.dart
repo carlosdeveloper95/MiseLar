@@ -10,6 +10,8 @@ class Sessao {
     this.instituicao,
     this.perfil,
     this.instituicoes = const [],
+    this.extraReceber = false,
+    this.extraPratosMenus = false,
   });
 
   final String utilizadorId;
@@ -23,8 +25,18 @@ class Sessao {
   /// Todas as instituições de que é membro.
   final List<Instituicao> instituicoes;
 
+  /// Extras ligados a quem é Cozinha (na Administração não contam).
+  final bool extraReceber;
+  final bool extraPratosMenus;
+
   bool get temInstituicao => instituicao != null && perfil != null;
   bool get eAdministracao => perfil == Perfil.administracao;
+
+  /// Registar receções, ler faturas e criar produtos novos.
+  bool get podeReceber => eAdministracao || (perfil == Perfil.cozinha && extraReceber);
+
+  /// Criar, alterar, ativar e desativar pratos e menus.
+  bool get podePratosMenus => eAdministracao || (perfil == Perfil.cozinha && extraPratosMenus);
 
   String get primeiroNome {
     final n = nome?.trim() ?? '';

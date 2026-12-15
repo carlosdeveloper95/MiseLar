@@ -26,8 +26,10 @@ class EcraProduto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
-    if (produtoId == null) return FormularioProduto(soLeitura: !admin);
+    final sessao = ref.watch(sessaoProvider).value;
+    final admin = sessao?.eAdministracao ?? false;
+    // Criar um produto novo é de quem recebe; alterar um existente é da administração.
+    if (produtoId == null) return FormularioProduto(soLeitura: !(sessao?.podeReceber ?? false));
 
     final produto = ref.watch(produtoProvider(produtoId!));
     return produto.when(

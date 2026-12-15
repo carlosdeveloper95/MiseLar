@@ -52,6 +52,8 @@ String? redirecionar({
     return Rotas.inicio;
   }
   if (Rotas.soAdministracao.contains(local) && !s.eAdministracao) return Rotas.inicio;
+  if (Rotas.soQuemRecebe.contains(local) && !s.podeReceber) return Rotas.inicio;
+  if (Rotas.soPratosMenus.contains(local) && !s.podePratosMenus) return Rotas.inicio;
   return null;
 }
 

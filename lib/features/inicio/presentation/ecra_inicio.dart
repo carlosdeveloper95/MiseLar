@@ -75,7 +75,7 @@ class EcraInicio extends ConsumerWidget {
                           subtitulo: 'Sai da cozinha',
                           aoTocar: () => context.push(Rotas.refeicao),
                         ),
-                        if (sessao.eAdministracao)
+                        if (sessao.podeReceber)
                           Atalho(
                             icone: Icons.local_shipping_outlined,
                             titulo: 'Receber mercadoria',
@@ -103,7 +103,7 @@ class EcraInicio extends ConsumerWidget {
                       ],
                     ),
                     const TituloSecao('Alertas'),
-                    CartaoAlertas(podeReceber: sessao.eAdministracao),
+                    CartaoAlertas(podeReceber: sessao.podeReceber),
                     const TituloSecao('Consultas'),
                     GrelhaAtalhos(
                       atalhos: [

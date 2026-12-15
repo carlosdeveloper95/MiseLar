@@ -46,7 +46,7 @@ class _EcraPratosState extends ConsumerState<EcraPratos> {
 
   @override
   Widget build(BuildContext context) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final admin = ref.watch(sessaoProvider).value?.podePratosMenus ?? false;
     final pratos = ref.watch(pratosProvider);
 
     return Scaffold(
@@ -68,7 +68,7 @@ class _EcraPratosState extends ConsumerState<EcraPratos> {
               titulo: 'Ainda não há pratos',
               texto: admin
                   ? 'Crie as fichas técnicas: ingredientes e quantidade por pessoa.'
-                  : 'A administração ainda não criou pratos.',
+                  : 'Ainda não foram criados pratos.',
             );
           }
           final grupos = agruparPratos(todos, pesquisa: _pesquisa.text, desativados: _desativados);

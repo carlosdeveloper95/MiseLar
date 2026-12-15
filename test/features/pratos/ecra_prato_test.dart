@@ -155,7 +155,7 @@ void main() {
     );
     await abrir(tester, prato: prato, soLeitura: true);
 
-    expect(find.text('Só a administração pode alterar pratos.'), findsOneWidget);
+    expect(find.text('Não tem permissão para alterar pratos.'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, '40'), findsOneWidget);
     expect(find.widgetWithText(TextFormField, '150'), findsOneWidget);
     expect(find.text('Acrescentar ingrediente'), findsNothing);

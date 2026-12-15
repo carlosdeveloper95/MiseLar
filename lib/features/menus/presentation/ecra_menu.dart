@@ -36,7 +36,7 @@ class EcraMenu extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final admin = ref.watch(sessaoProvider).value?.podePratosMenus ?? false;
     final menus = ref.watch(menusProvider);
     final pratos = ref.watch(pratosProvider);
 
@@ -203,7 +203,7 @@ class _FormularioMenuState extends ConsumerState<FormularioMenu> {
                   children: [
                     if (_leitura) ...[
                       const SizedBox(height: 8),
-                      const Aviso('Só a administração pode alterar menus.'),
+                      const Aviso('Não tem permissão para alterar menus.'),
                     ],
                     if (!_novo && !widget.menu!.ativo) ...[
                       const SizedBox(height: 8),

@@ -40,5 +40,11 @@ abstract final class Rotas {
   static const publicas = {entrar, criarConta};
 
   /// Rotas só para o perfil administracao (o servidor também o impõe).
-  static const soAdministracao = {equipa, produtoNovo, rececao, rececoes, pratoNovo, menuNovo};
+  static const soAdministracao = {equipa};
+
+  /// Rotas de quem pode receber mercadoria (Administração ou extra "Receber mercadoria").
+  static const soQuemRecebe = {rececao, rececoes, produtoNovo};
+
+  /// Rotas de quem pode alterar pratos e menus (Administração ou extra "Pratos e menus").
+  static const soPratosMenus = {pratoNovo, menuNovo};
 }

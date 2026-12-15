@@ -89,7 +89,7 @@ void main() {
 
   testWidgets('a cozinha só consulta', (tester) async {
     await abrir(tester, menu: const Menu(id: 'm1', nome: 'Menu normal', pratoIds: ['s']), soLeitura: true);
-    expect(find.text('Só a administração pode alterar menus.'), findsOneWidget);
+    expect(find.text('Não tem permissão para alterar menus.'), findsOneWidget);
     expect(find.text('Acrescentar prato'), findsNothing);
     expect(find.byTooltip('Tirar do menu'), findsNothing);
     expect(find.text('Guardar alterações'), findsNothing);

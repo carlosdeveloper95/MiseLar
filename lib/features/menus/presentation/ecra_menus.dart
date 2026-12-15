@@ -38,7 +38,7 @@ class _EcraMenusState extends ConsumerState<EcraMenus> {
 
   @override
   Widget build(BuildContext context) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final admin = ref.watch(sessaoProvider).value?.podePratosMenus ?? false;
     final menus = ref.watch(menusProvider);
     final pratos = ref.watch(pratosProvider);
 
@@ -67,7 +67,7 @@ class _EcraMenusState extends ConsumerState<EcraMenus> {
         titulo: 'Ainda não há menus',
         texto: admin
             ? 'Um menu junta pratos: ex. "Menu normal", "Dieta mole", "Diabético".'
-            : 'A administração ainda não criou menus.',
+            : 'Ainda não foram criados menus.',
       );
     }
     final porId = {for (final p in listaPratos) p.id!: p};

@@ -30,7 +30,7 @@ class EcraPrato extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final admin = ref.watch(sessaoProvider).value?.eAdministracao ?? false;
+    final admin = ref.watch(sessaoProvider).value?.podePratosMenus ?? false;
     if (pratoId == null) return FormularioPrato(soLeitura: !admin);
 
     return ref.watch(pratosProvider).when(
@@ -238,7 +238,7 @@ class _FormularioPratoState extends ConsumerState<FormularioPrato> {
                   children: [
                     if (_leitura) ...[
                       const SizedBox(height: 8),
-                      const Aviso('Só a administração pode alterar pratos.'),
+                      const Aviso('Não tem permissão para alterar pratos.'),
                     ],
                     if (!_novo && !widget.prato!.ativo) ...[
                       const SizedBox(height: 8),
