@@ -65,6 +65,16 @@ class EcraDefinicoes extends ConsumerWidget {
                         onTap: () => context.push(Rotas.equipa),
                       ),
                     ),
+                    const TituloSecao('Importar'),
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.upload_file_rounded),
+                        title: const Text('Importar de Excel'),
+                        subtitle: const Text('Armazéns, produtos, pratos e menus de uma folha de Excel.'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => context.push(Rotas.importar),
+                      ),
+                    ),
                   ],
                   if (sessao.instituicoes.length > 1) ...[
                     const TituloSecao('Mudar de instituição'),

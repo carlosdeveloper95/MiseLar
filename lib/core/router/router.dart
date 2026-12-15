@@ -10,6 +10,7 @@ import '../../features/autenticacao/presentation/ecra_recuperar.dart';
 import '../../features/contagem/presentation/ecra_contagem.dart';
 import '../../features/custos/presentation/ecra_custos.dart';
 import '../../features/inicio/presentation/ecra_inicio.dart';
+import '../../features/importacao/presentation/ecra_importar.dart';
 import '../../features/instituicoes/domain/sessao.dart';
 import '../../features/instituicoes/presentation/ecra_a_carregar.dart';
 import '../../features/instituicoes/presentation/ecra_bem_vindo.dart';
@@ -90,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(path: 'equipa', builder: (_, _) => const EcraEquipa()),
               GoRoute(path: 'armazens', builder: (_, _) => const EcraArmazens()),
+              GoRoute(path: 'importar', builder: (_, _) => const EcraImportar()),
             ],
           ),
           GoRoute(

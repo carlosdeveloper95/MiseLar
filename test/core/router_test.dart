@@ -62,6 +62,11 @@ void main() {
     expect(ir(Rotas.equipa, sessao: AsyncData(_sessao(perfil: Perfil.cozinha))), Rotas.inicio);
   });
 
+  test('importar de Excel só abre para a administração', () {
+    expect(ir(Rotas.importar), isNull);
+    expect(ir(Rotas.importar, sessao: AsyncData(_sessao(perfil: Perfil.cozinha))), Rotas.inicio);
+  });
+
   test('a receção é só da administração; stock e transferências são para todos', () {
     final cozinha = AsyncData(_sessao(perfil: Perfil.cozinha));
     expect(ir(Rotas.rececao), isNull);

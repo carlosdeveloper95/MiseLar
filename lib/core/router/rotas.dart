@@ -9,6 +9,7 @@ abstract final class Rotas {
   static const definicoes = '/definicoes';
   static const equipa = '/definicoes/equipa';
   static const armazens = '/definicoes/armazens';
+  static const importar = '/definicoes/importar';
   static const produtos = '/produtos';
   static const produtoNovo = '/produtos/novo';
   static String produto(String id) => '/produtos/$id';
@@ -41,7 +42,7 @@ abstract final class Rotas {
   static const publicas = {entrar, criarConta, recuperar};
 
   /// Rotas só para o perfil administracao (o servidor também o impõe).
-  static const soAdministracao = {equipa};
+  static const soAdministracao = {equipa, importar};
 
   /// Rotas de quem pode receber mercadoria (Administração ou extra "Receber mercadoria").
   static const soQuemRecebe = {rececao, rececoes, produtoNovo};

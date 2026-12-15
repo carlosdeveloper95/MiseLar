@@ -19,14 +19,18 @@ class _RepoAutenticacaoFalso extends Mock implements RepositorioAutenticacao {}
 const _lar = Instituicao(id: 'i1', nome: 'Lar', diasAlertaValidade: 7);
 
 class _SessaoFalsa extends SessaoNotifier {
+  _SessaoFalsa([this.perfil = Perfil.cozinha]);
+
+  final Perfil perfil;
+
   @override
-  Future<Sessao?> build() async => const Sessao(
+  Future<Sessao?> build() async => Sessao(
         utilizadorId: 'rui',
         email: 'rui@lar.pt',
         nome: 'Rui',
         instituicao: _lar,
-        perfil: Perfil.cozinha,
-        instituicoes: [_lar],
+        perfil: perfil,
+        instituicoes: const [_lar],
         extraReceber: true,
       );
 }
@@ -40,7 +44,7 @@ void main() {
     autenticacao = _RepoAutenticacaoFalso();
   });
 
-  Future<void> abrir(WidgetTester tester) async {
+  Future<void> abrir(WidgetTester tester, {Perfil perfil = Perfil.cozinha}) async {
     tester.view.physicalSize = const Size(800, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -49,13 +53,24 @@ void main() {
         overrides: [
           repositorioInstituicoesProvider.overrideWithValue(instituicoes),
           repositorioAutenticacaoProvider.overrideWithValue(autenticacao),
-          sessaoProvider.overrideWith(_SessaoFalsa.new),
+          sessaoProvider.overrideWith(() => _SessaoFalsa(perfil)),
         ],
         child: MaterialApp(theme: TemaApp.claro(), home: const EcraDefinicoes()),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('a cozinha não vê importar de Excel', (tester) async {
+    await abrir(tester);
+    expect(find.text('Importar de Excel'), findsNothing);
+  });
+
+  testWidgets('a administração vê importar de Excel', (tester) async {
+    await abrir(tester, perfil: Perfil.administracao);
+    expect(find.text('Importar de Excel'), findsOneWidget);
+    expect(find.text('Armazéns, produtos, pratos e menus de uma folha de Excel.'), findsOneWidget);
+  });
 
   testWidgets('mostra os extras da pessoa', (tester) async {
     await abrir(tester);
