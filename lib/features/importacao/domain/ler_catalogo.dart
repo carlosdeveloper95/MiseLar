@@ -267,8 +267,13 @@ class _Leitor {
           _erro(f, l.numero, 'O stock mínimo não pode ser negativo.');
           continue;
         }
-        final alergenios = _alergenios(f, l);
-        if (alergenios == null) continue;
+        // Célula vazia (ou coluna ausente): o produto que já existe mantém os alergénios.
+        final textoAlergenios = f.texto(l, 'alergenios');
+        List<String>? alergenios;
+        if (textoAlergenios != null) {
+          alergenios = _alergenios(f, l, textoAlergenios);
+          if (alergenios == null) continue;
+        }
         // Uma coluna opcional que não está na folha não vai no JSON: num produto que
         // já existe, o servidor mantém o valor atual (não o apaga).
         produto = {
@@ -277,7 +282,7 @@ class _Leitor {
           if (f.colunas.containsKey('categoria')) 'categoria': f.texto(l, 'categoria'),
           'unidade': unidade,
           if (f.colunas.containsKey('stock minimo')) 'stock_minimo': minimo,
-          if (f.colunas.containsKey('alergenios')) 'alergenios': alergenios,
+          'alergenios': ?alergenios,
           'embalagens': <Map<String, dynamic>>[],
         };
         porNome[_normalizar(nome)] = produto;
@@ -305,11 +310,17 @@ class _Leitor {
     return porNome.values.toList();
   }
 
-  List<String>? _alergenios(_Folha f, _Linha l) {
-    final texto = f.texto(l, 'alergenios');
+  /// Os códigos dos alergénios escritos na célula; «Nenhum» dá a lista vazia.
+  /// `null` se houver um erro (já registado).
+  List<String>? _alergenios(_Folha f, _Linha l, String texto) {
+    final partes = [for (final p in texto.split(RegExp('[,;]'))) if (p.trim().isNotEmpty) p.trim()];
+    if (partes.any((p) => _normalizar(p) == 'nenhum')) {
+      if (partes.length == 1) return const [];
+      _erro(f, l.numero, 'Escreva «Nenhum» sozinho ou só os alergénios.');
+      return null;
+    }
     final codigos = <String>[];
-    if (texto == null) return codigos;
-    for (final parte in texto.split(RegExp('[,;]'))) {
+    for (final parte in partes) {
       final p = parte.trim();
       if (p.isEmpty) continue;
       final chave = _normalizar(p);

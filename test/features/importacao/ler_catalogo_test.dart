@@ -275,6 +275,23 @@ void main() {
     expect([for (final p in c.dados['produtos'] as List) p['nome']], ['Leite']);
   });
 
+  test('alergénios: célula vazia mantém os atuais; «Nenhum» tira-os', () {
+    final c = lerCatalogo(xlsx({
+      'Produtos': [
+        _cabProdutos,
+        ['Arroz', null, 'kg', null, null, null, null],
+        ['Água', null, 'L', null, 'Nenhum', null, null],
+        ['Sal', null, 'kg', null, ' nenhum ', null, null],
+        ['Bolo', null, 'un', null, 'Nenhum, Leite', null, null],
+      ],
+    }));
+    final produtos = {for (final p in c.dados['produtos'] as List) p['nome']: p};
+    expect(produtos['Arroz']!.keys, isNot(contains('alergenios')));
+    expect(produtos['Água']!['alergenios'], isEmpty);
+    expect(produtos['Sal']!['alergenios'], isEmpty);
+    expect(mensagens(c), ['Produtos|5|Escreva «Nenhum» sozinho ou só os alergénios.']);
+  });
+
   test('o erro mostra a folha e a linha', () {
     expect(const ErroImportacao('Pratos', 5, 'Quantidade inválida.').toString(), 'Pratos, linha 5: Quantidade inválida.');
     expect(ErroImportacao.fromJson({'folha': 'Menus', 'linha': 2, 'mensagem': 'x'}).toString(), 'Menus, linha 2: x');

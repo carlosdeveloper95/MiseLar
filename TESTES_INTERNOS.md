@@ -158,6 +158,9 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
 5. **A**: escolher o ficheiro certo → *Importar*. → "Importação concluída."; Produtos,
    Pratos, Menus e Armazéns mostram os dados (com os alergénios nos pratos e menus).
 6. **A**: importar o mesmo ficheiro outra vez. → Só "atualizados", sem nada repetido.
+   Depois, no Excel, apagar os alergénios de um produto (célula vazia) e importar. → O
+   produto continua com os alergénios. Escrever **Nenhum** nessa célula e importar. → O
+   produto fica sem alergénios.
 7. **C**: em *Definições* não aparece *Importar de Excel*.
 
 ## 12. Uso no dia a dia

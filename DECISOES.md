@@ -546,9 +546,10 @@ um modelo e dados de teste. Desenho aprovado em
   4 menus) estão em `docs/exemplos/dados_teste_importacao.xlsx`; os dois ficheiros são
   gerados por `python3 scripts/modelo_importacao.py`.
 - **DE.9** Num produto que já existe, uma coluna opcional que **não está na folha**
-  (Categoria, Stock mínimo ou Alergénios) deixa esse valor como está. Uma **célula vazia**
-  numa coluna que existe continua a querer dizer "fica vazio", como diz o desenho
-  (por exemplo, apaga os alergénios).
+  (Categoria, Stock mínimo ou Alergénios) deixa esse valor como está. Nos **alergénios**,
+  também a **célula vazia** os deixa como estão (decidido pelo utilizador, por segurança);
+  para os tirar todos escreve-se **«Nenhum»** (sozinho na célula). Na Categoria e no Stock
+  mínimo, a célula vazia continua a querer dizer "fica vazio", como diz o desenho.
 - **DE.10** Células com **fórmulas** numéricas ou com **erros do Excel** (#REF!, #N/A…) dão
   "A coluna «X» tem uma fórmula. Escreva só o valor (copiar e colar valores)." ou "…tem um
   erro do Excel (#REF!)." e essa linha não é lida.
