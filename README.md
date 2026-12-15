@@ -137,11 +137,14 @@ flutter test
 5. Em **Definições → Armazéns**, escolha onde se recebe a mercadoria e o destino das
    transferências (a Cozinha, de onde saem as refeições); em **Definições**, os dias de aviso
    de validade dos alertas.
-6. Para trazer o catálogo de uma vez, **Definições → Importar de Excel**: descarregue o
-   modelo, preencha-o e escolha o ficheiro (só a Administração). Há um exemplo completo em
+6. Para trazer o catálogo e o stock de uma vez, **Definições → Importar de Excel**:
+   descarregue o modelo, preencha-o e escolha o ficheiro (só a Administração). O stock entra
+   como uma receção por armazém ("Stock inicial") e soma ao que já existe. Há um **Lar de
+   teste** completo (armazéns, produtos, pratos, menus e stock com validades e preços) em
    `docs/exemplos/dados_teste_importacao.xlsx`. O modelo e o exemplo são gerados por
-   `python3 scripts/modelo_importacao.py` (precisa de `pip install openpyxl`); depois de
-   mudar o script, corra-o e faça commit dos dois `.xlsx`.
+   `python3 scripts/modelo_importacao.py` (precisa de `pip install openpyxl`); as validades do
+   exemplo contam a partir do dia em que se corre o script. Depois de mudar o script, corra-o
+   e faça commit dos dois `.xlsx`.
 
 ## Projeto Supabase alojado (produção)
 

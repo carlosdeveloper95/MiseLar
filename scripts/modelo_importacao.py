@@ -5,11 +5,15 @@
 
 Escreve:
   assets/modelos/modelo_importacao.xlsx      (vazio; é o que a app descarrega)
-  docs/exemplos/dados_teste_importacao.xlsx  (um lar típico, para experimentar)
+  docs/exemplos/dados_teste_importacao.xlsx  (um lar de teste completo, com stock)
+
+As validades do stock de teste contam a partir do dia em que se corre o script
+(há lotes a caducar nos próximos dias): volte a gerar para ter datas frescas.
 
 Precisa de openpyxl (pip install openpyxl).
 """
 
+from datetime import date, timedelta
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -36,12 +40,16 @@ FOLHAS = {
     ),
     "Pratos": (["Prato", "Tipo", "Produto", "Quantidade por pessoa", "Unidade"], [40, 12, 34, 22, 10]),
     "Menus": (["Menu", "Prato"], [24, 40]),
+    "Stock": (
+        ["Armazém", "Produto", "Quantidade", "Embalagem", "Validade", "Lote", "Preço"],
+        [24, 34, 12, 20, 14, 14, 10],
+    ),
 }
 
 INSTRUCOES = [
     ("Importar o catálogo para o StockLar", True),
     ("", False),
-    ("Preencha as folhas Armazéns, Produtos, Pratos e Menus e importe o ficheiro em", False),
+    ("Preencha as folhas Armazéns, Produtos, Pratos, Menus e Stock e importe o ficheiro em", False),
     ("Definições → Importar de Excel (só a Administração). Antes de gravar, a app mostra um", False),
     ("resumo e os erros linha a linha. Com algum erro, nada é gravado.", False),
     ("As folhas que não quiser usar podem ficar vazias. Não mude os cabeçalhos (linha 1).", False),
@@ -73,6 +81,16 @@ INSTRUCOES = [
     ("Menus", True),
     ("• Uma linha por prato, pela ordem em que aparecem no menu.", False),
     ("• Num menu que já existe, a lista de pratos passa a ser a do ficheiro.", False),
+    ("", False),
+    ("Stock", True),
+    ("• Uma linha por lote: o que está hoje em cada armazém. Entra como uma receção de compra por", False),
+    ("  armazém, com a data de hoje e o fornecedor «Stock inicial».", False),
+    ("• Armazém e Produto: o nome, como nas outras folhas ou como já está na app.", False),
+    ("• Quantidade: em embalagens, se escrever a Embalagem (tem de existir no produto); sem Embalagem,", False),
+    ("  na unidade base do produto (kg, L ou un).", False),
+    ("• Validade: data (dd/mm/aaaa), opcional. Lote: o código do lote, opcional (sem ele a app cria um).", False),
+    ("• Preço: por embalagem (ou por unidade base, sem Embalagem), opcional; serve para os custos.", False),
+    ("• O stock soma ao que já existe: importar o mesmo ficheiro duas vezes duplica o stock.", False),
     ("", False),
     ("Alergénios que a app conhece", True),
     ("; ".join(ALERGENIOS), False),
@@ -179,6 +197,76 @@ MENUS = [
 ]
 
 
+# Armazém, Produto, Quantidade, Embalagem, Validade (dias a partir de hoje; None = sem validade),
+# Lote, Preço (por embalagem ou por unidade base). Há lotes a caducar nos próximos 5 dias, um já
+# caducado e produtos abaixo do stock mínimo, para experimentar os alertas e os abates.
+G, C, F = "Armazém Geral", "Cozinha", "Câmara frigorífica"
+STOCK = [
+    (G, "Arroz carolino", 10, "Saco 5 kg", 240, "AR2611", 4.95),
+    (G, "Arroz carolino", 6, "Pacote 1 kg", 200, None, 1.15),
+    (G, "Massa esparguete", 20, "Pacote 500 g", 300, None, 0.79),
+    (G, "Massa cotovelinhos", 6, "Pacote 500 g", 280, None, 0.79),
+    (G, "Farinha de trigo", 8, "Pacote 1 kg", 180, None, 0.69),
+    (G, "Flocos de aveia", 4, "Pacote 500 g", 150, None, 1.29),
+    (G, "Bolacha Maria", 10, "Pacote 800 g", 120, None, 1.89),
+    (G, "Açúcar", 15, "Pacote 1 kg", None, None, 0.99),
+    (G, "Sal", 5, "Pacote 1 kg", None, None, 0.35),
+    (G, "Azeite", 1, "Garrafão 5 L", 360, "AZ-0925", 32.50),
+    (G, "Óleo alimentar", 6, "Garrafa 1 L", 270, None, 1.79),
+    (G, "Grão-de-bico cozido", 12, "Lata 845 g", 500, None, 0.89),
+    (G, "Feijão encarnado cozido", 12, "Lata 845 g", 500, None, 0.85),
+    (G, "Tomate pelado", 24, "Lata 400 g", 420, None, 0.65),
+    (G, "Canela em pó", 2, "Frasco 50 g", 365, None, 1.49),
+    (G, "Louro", 0.05, None, 365, None, 12.00),
+    (G, "Marmelada", 4, "Embalagem 500 g", 4, None, 1.59),
+    (G, "Leite meio-gordo", 6, "Caixa 6 L", 60, "LT-1203", 4.74),
+    (G, "Leite sem lactose", 4, "Pacote 1 L", 45, None, 0.99),
+    (G, "Bebida de soja", 3, "Pacote 1 L", 2, None, 1.39),
+    (G, "Batata", 2, "Saco 10 kg", 20, None, 6.90),
+    (G, "Cebola", 3, "Saco 5 kg", 30, None, 3.20),
+    (G, "Alho", 1.5, None, 60, None, 4.20),
+    (F, "Iogurte natural", 6, "Pack 4 un", 3, "IO-77", 1.20),
+    (F, "Iogurte natural", 1, "Pack 4 un", -1, "IO-70", 1.20),
+    (F, "Iogurte natural sem lactose", 2, "Pack 4 un", 12, None, 1.80),
+    (F, "Manteiga", 4, "Embalagem 250 g", 40, None, 2.19),
+    (F, "Natas", 10, "Pacote 200 ml", 5, None, 0.59),
+    (F, "Queijo flamengo fatiado", 2, "Embalagem 500 g", 1, None, 3.99),
+    (F, "Ovos", 2, "Tabuleiro 30 un", 14, "OV-50", 5.40),
+    (F, "Peito de frango", 12, None, 4, None, 5.49),
+    (F, "Carne de vaca para estufar", 6, None, 6, None, 8.90),
+    (F, "Carne picada de vaca", 3, None, 2, None, 7.50),
+    (F, "Lombo de porco", 5, None, 5, None, 5.99),
+    (F, "Pescada (filetes congelados)", 2, "Caixa 5 kg", 150, "PE-0311", 27.50),
+    (F, "Bacalhau (lombos demolhados)", 6, "Caixa 1 kg", 90, None, 12.90),
+    (F, "Espinafres congelados", 5, "Saco 1 kg", 200, None, 1.49),
+    (F, "Brócolos congelados", 5, "Saco 1 kg", 200, None, 1.69),
+    (F, "Ervilhas congeladas", 2, "Saco 1 kg", 200, None, 1.39),
+    (F, "Cenoura", 2, "Saco 5 kg", 15, None, 3.45),
+    (F, "Courgette", 6, None, 6, None, 1.49),
+    (F, "Abóbora", 8, None, 20, None, 0.99),
+    (F, "Feijão-verde", 4, None, 4, None, 2.99),
+    (F, "Alho-francês", 3, None, 8, None, 1.89),
+    (F, "Tomate", 6, None, 7, None, 1.59),
+    (F, "Alface", 8, None, 3, None, 0.69),
+    (F, "Maçã", 15, None, 20, None, 1.29),
+    (F, "Pera", 4, None, 10, None, 1.49),
+    (F, "Banana", 12, None, 5, None, 1.09),
+    (F, "Laranja", 10, None, 25, None, 0.99),
+    (C, "Sal", 1, "Pacote 1 kg", None, None, 0.35),
+    (C, "Azeite", 2, "Garrafa 1 L", 300, None, 6.49),
+    (C, "Açúcar", 2, "Pacote 1 kg", None, None, 0.99),
+    (C, "Leite meio-gordo", 6, "Pacote 1 L", 30, None, 0.79),
+    (C, "Arroz carolino", 2, "Pacote 1 kg", 200, None, 1.15),
+    (C, "Ovos", 1, "Caixa 12 un", 10, None, 2.49),
+]
+
+
+def linhas_stock(hoje):
+    for armazem, produto, quantidade, embalagem, dias, lote, preco in STOCK:
+        validade = None if dias is None else hoje + timedelta(days=dias)
+        yield [armazem, produto, quantidade, embalagem, validade, lote, preco]
+
+
 def linhas_produtos():
     for nome, categoria, unidade, minimo, alergenios, embalagens in PRODUTOS:
         primeira = embalagens[0] if embalagens else (None, None)
@@ -202,12 +290,12 @@ def linhas_menus():
 # ---------------------------------------------------------------- livro
 
 
-def criar_livro(dados):
+def criar_livro(dados, notas=()):
     livro = Workbook()
     instrucoes = livro.active
     instrucoes.title = "Instruções"
     instrucoes.column_dimensions["A"].width = 100
-    for i, (texto, titulo) in enumerate(INSTRUCOES, start=1):
+    for i, (texto, titulo) in enumerate([*INSTRUCOES, *notas], start=1):
         celula = instrucoes.cell(row=i, column=1, value=texto or None)
         if titulo:
             celula.font = Font(bold=True, size=14 if i == 1 else 12)
@@ -224,6 +312,9 @@ def criar_livro(dados):
         folha.freeze_panes = "A2"
         for linha in dados.get(nome, []):
             folha.append(linha)
+        if nome == "Stock":
+            for celula in folha["E"][1:]:
+                celula.number_format = "dd/mm/yyyy"
 
     def lista(folha, coluna, valores, mensagem):
         v = DataValidation(type="list", formula1=f'"{",".join(valores)}"', allow_blank=True,
@@ -234,6 +325,10 @@ def criar_livro(dados):
     lista(livro["Produtos"], "C", ["kg", "L", "un"], "Use kg, L ou un.")
     lista(livro["Pratos"], "B", ["Sopa", "Prato", "Sobremesa", "Outro"], "Use Sopa, Prato, Sobremesa ou Outro.")
     lista(livro["Pratos"], "E", ["g", "kg", "ml", "L", "un"], "Use g, kg, ml, L ou un.")
+    validade = DataValidation(type="date", operator="greaterThan", formula1="1", allow_blank=True,
+                              showErrorMessage=True, errorTitle="Data inválida", error="Escreva uma data (dd/mm/aaaa).")
+    livro["Stock"].add_data_validation(validade)
+    validade.add(f"E2:E{LINHAS_VALIDADAS}")
     return livro
 
 
@@ -244,13 +339,22 @@ def guardar(livro, caminho):
 
 
 if __name__ == "__main__":
+    hoje = date.today()
     guardar(criar_livro({}), RAIZ / "assets/modelos/modelo_importacao.xlsx")
     guardar(
-        criar_livro({
-            "Armazéns": ARMAZENS,
-            "Produtos": list(linhas_produtos()),
-            "Pratos": list(linhas_pratos()),
-            "Menus": list(linhas_menus()),
-        }),
+        criar_livro(
+            {
+                "Armazéns": ARMAZENS,
+                "Produtos": list(linhas_produtos()),
+                "Pratos": list(linhas_pratos()),
+                "Menus": list(linhas_menus()),
+                "Stock": list(linhas_stock(hoje)),
+            },
+            notas=[
+                ("", False),
+                ("Lar de teste", True),
+                (f"Dados de teste gerados em {hoje:%d/%m/%Y}: as validades do stock contam a partir desse dia.", False),
+            ],
+        ),
         RAIZ / "docs/exemplos/dados_teste_importacao.xlsx",
     )

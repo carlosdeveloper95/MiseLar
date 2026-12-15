@@ -467,6 +467,16 @@ quantidade e preço. Desenho aprovado em
   resposta ficar cortada (fatura muito longa), a mensagem pede para fotografar por partes.
 - **DF.13** Uma quantidade da fatura absurda (que daria 0 unidades base por unidade) não é
   aprendida e não impede o registo.
+- **DF.14** Numa linha a amarelo há três botões: **Associar a produto** (o antigo *Escolher
+  produto*), **Criar produto** e **Tirar**. *Criar produto* abre o formulário de produto novo
+  com o nome tirado da descrição da fatura (em "Primeira maiúscula" quando a fatura a traz
+  toda em maiúsculas) e a unidade base adivinhada pela unidade da fatura: kg/kgs/kilo/quilo →
+  kg; l/lt/lts/litro → L; un/und/uni/unid/unidade → un; outra (CX, PACK…) fica por escolher.
+  Ao gravar, volta à receção com a linha associada ao produto novo; voltar atrás sem gravar
+  deixa a linha amarela. Pode quem pode receber mercadoria (como já acontecia com
+  *Produtos → Novo*). A app continua a não criar produtos sozinha (DF.1).
+- **DF.15** Depois de *Criar produto*, a quantidade e o preço da linha escrevem-se à mão, como
+  depois de *Associar a produto* (a app não adivinha embalagens de um produto acabado de criar).
 
 ## Gerir utilizadores
 
@@ -568,3 +578,36 @@ um modelo e dados de teste. Desenho aprovado em
   em vez de "Importação concluída."
 - As correções DE.9 a DE.11 vêm noutra migração nova
   (`20261215120000_importar_catalogo_correcoes.sql`), pela mesma razão.
+
+### Importar stock
+
+Pedido: um ficheiro Excel para criar um Lar de teste com tudo o que é preciso para testar,
+incluindo stock. Desenho aprovado em `docs/superpowers/specs/2026-12-15-importar-stock-design.md`.
+
+- **DE.12** Folha nova **Stock** no mesmo ficheiro e no mesmo ecrã: uma linha por lote, com
+  Armazém, Produto, Quantidade (obrigatórios), Embalagem, Validade, Lote e Preço. Sem
+  embalagem, a quantidade e o preço são na unidade base; com embalagem (tem de existir no
+  produto, maiúsculas não contam), em embalagens e preço por embalagem.
+- **DE.13** O stock entra como **uma receção por armazém**, de **compra**, com a data de
+  hoje e o fornecedor **"Stock inicial"**. Não há um tipo de origem novo: as versões da app
+  já instaladas não o conheceriam e deixariam de abrir o histórico.
+- **DE.14** O stock **soma** ao que existe (nunca substitui). Se um armazém do ficheiro já
+  tiver stock, a pré-visualização avisa "O «X» já tem stock: a importação soma ao que
+  existe." mas deixa importar. Para corrigir depois: anular a receção ou fazer uma contagem.
+- **DE.15** O resumo mostra "Stock: N lotes em M armazéns". Tudo ou nada como o resto da
+  importação; as linhas de stock contam para as 3000.
+- **DE.16** Validade aceita data do Excel, `dd/mm/aaaa` (também com um dígito no dia e no mês)
+  ou `aaaa-mm-dd`; uma data que não existe (31/02) dá "Validade inválida. Use dd/mm/aaaa.".
+  Pode-se importar um lote já fora de validade (como na receção, D3.9).
+- **DE.17** Um armazém ou produto do Stock pode vir nas outras folhas do mesmo ficheiro; se
+  tiver erros lá, o erro do Stock diz "tem erros na folha …". Produto ou armazém desativado e
+  embalagem desativada dão erro na linha.
+- **DE.18** O ficheiro de exemplo é um **Lar de teste** completo: 3 armazéns, 49 produtos,
+  12 pratos, 4 menus e 56 lotes com preços, alguns a caducar nos próximos dias, um já fora de
+  validade e vários produtos abaixo do stock mínimo (para ver os alertas, abater e os
+  custos). As validades contam a partir do dia em que o ficheiro é gerado (está escrito nas
+  Instruções); para datas frescas, voltar a correr o script. As pessoas não vêm no Excel:
+  convidam-se em *Definições → Pessoas e convites*.
+- Migração nova `20261215130000_importar_stock.sql` (a função é recriada; o resto fica igual).
+  Na pré-visualização a receção também é feita e desfeita, para os erros dela aparecerem
+  antes de gravar.

@@ -45,8 +45,12 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
    *Ler fatura* → fotografar uma fatura real de um fornecedor.
    → Fornecedor preenchido; cartão com número, data e total da fatura; cada artigo numa
    linha, com o produto sugerido ou **a amarelo** ("Por associar"); preços **com IVA**.
-   Associe as amarelas (*Escolher produto*, escrever a quantidade) ou tire-as, confira
-   quantidades e preços e registe.
+   Cada amarela tem *Associar a produto*, *Criar produto* e *Tirar*. Associe as amarelas
+   (escrever a quantidade) ou tire-as, confira quantidades e preços e registe.
+   Numa linha de um produto que ainda não existe: *Criar produto* → o formulário abre com o
+   nome da fatura (sem as maiúsculas todas) e a unidade quando a fatura a diz (KG, L, UN);
+   gravar → volta à receção com a linha já associada ao produto novo. Voltar atrás sem
+   gravar → a linha continua amarela.
 4. Repita com **outra fatura do mesmo fornecedor** com artigos iguais: esses artigos vêm
    agora com "Como da última vez" e as quantidades certas.
 5. Numa fatura com uma linha de **desconto**: aparece a amarelo com o total negativo; tire-a.
@@ -146,22 +150,29 @@ Dica: a versão que está a testar aparece no fundo de **Definições**.
 
 1. **A**: *Definições → Importar de Excel → Descarregar modelo*. → No telemóvel abre a
    folha de partilha com `modelo_importacao_stocklar.xlsx`; na web o ficheiro descarrega.
-   Abre no Excel com as folhas Instruções, Armazéns, Produtos, Pratos e Menus.
+   Abre no Excel com as folhas Instruções, Armazéns, Produtos, Pratos, Menus e Stock.
 2. **A**: *Escolher ficheiro* → o modelo sem nada preenchido. → "O ficheiro não tem dados
    para importar."
 3. **A**: escolher `docs/exemplos/dados_teste_importacao.xlsx` (numa instituição de
    teste). → Mostra "Armazéns: 1 novo, 2 atualizados", "Produtos: 49 novos", "Pratos: 12
-   novos", "Menus: 4 novos". Nada foi gravado ainda.
+   novos", "Menus: 4 novos" e "Stock: 56 lotes em 3 armazéns". Nada foi gravado ainda.
 4. **A**: no Excel, trocar num prato um produto por um que não existe (por exemplo
    "Batata doce") e escolher outra vez. → Erro com a folha e a linha; *Importar* fica
    desligado e nada é gravado.
 5. **A**: escolher o ficheiro certo → *Importar*. → "Importação concluída."; Produtos,
-   Pratos, Menus e Armazéns mostram os dados (com os alergénios nos pratos e menus).
-6. **A**: importar o mesmo ficheiro outra vez. → Só "atualizados", sem nada repetido.
+   Pratos, Menus e Armazéns mostram os dados (com os alergénios nos pratos e menus). No
+   Início há alertas: um lote fora de validade (Iogurte natural, lote IO-70), lotes a caducar
+   e produtos abaixo do mínimo. O *Stock* mostra os lotes com validades e o histórico de
+   receções tem três receções "Compra · Stock inicial", uma por armazém, com os valores.
+6. **A**: escolher o mesmo ficheiro outra vez. → Só "atualizados", sem nada repetido, e um
+   aviso por armazém "O «Armazém Geral» já tem stock: a importação soma ao que existe."
+   (não importar, senão o stock fica a dobrar; se acontecer, anule as receções novas).
    Depois, no Excel, apagar os alergénios de um produto (célula vazia) e importar. → O
    produto continua com os alergénios. Escrever **Nenhum** nessa célula e importar. → O
    produto fica sem alergénios.
-7. **C**: em *Definições* não aparece *Importar de Excel*.
+7. **A**: no Excel, na folha Stock, escrever uma embalagem que o produto não tem e uma
+   validade 31/02/2027. → Erros nessas linhas; nada é gravado.
+8. **C**: em *Definições* não aparece *Importar de Excel*.
 
 ## 12. Uso no dia a dia
 
