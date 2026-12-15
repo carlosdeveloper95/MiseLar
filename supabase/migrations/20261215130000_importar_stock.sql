@@ -277,7 +277,8 @@ begin
 
     -- ---------------------------------------------------------------- Stock
     -- Cada linha é um lote. As válidas juntam-se por armazém (pela ordem do ficheiro) e
-    -- entram como uma receção de compra com o fornecedor «Stock inicial», com a data de hoje.
+    -- entram como uma receção de compra com o fornecedor «Stock inicial», com a data de hoje
+    -- em Portugal (public.hoje(), como nas outras operações de stock).
     for e in select * from jsonb_array_elements(v_stock) loop
       begin
         v_texto := nullif(btrim(coalesce(e ->> 'armazem', '')), '');
@@ -373,7 +374,7 @@ begin
     if jsonb_array_length(v_erros) = 0 then
       for v_grupo in select key, value from jsonb_each(v_grupos) order by (value ->> 'primeira')::int loop
         begin
-          perform public.registar_rececao(v_grupo.key::uuid, current_date, 'compra', 'Stock inicial',
+          perform public.registar_rececao(v_grupo.key::uuid, public.hoje(), 'compra', 'Stock inicial',
                                           v_grupo.value -> 'linhas');
         exception when others then
           get stacked diagnostics v_estado = returned_sqlstate, v_restricao = constraint_name;

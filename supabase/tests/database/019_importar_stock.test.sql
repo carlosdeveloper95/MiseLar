@@ -1,9 +1,10 @@
 begin;
 \ir _auxiliares.psql
-select plan(28);
+select plan(35);
 
 select pg_temp.criar_utilizador('ana@lar.teste.invalid') as ana \gset
 select pg_temp.criar_utilizador('carla@lar.teste.invalid') as carla \gset
+select pg_temp.criar_utilizador('bruno@outro.teste.invalid') as bruno \gset
 
 select pg_temp.entrar_como(:'ana');
 select public.criar_instituicao('Lar') as lar \gset
@@ -34,7 +35,7 @@ select is((select count(*)::int from public.rececoes), 0, '... e não há receç
 select public.importar_catalogo(:'ficheiro'::jsonb, true) as r \gset
 select is(((:'r'::jsonb) ->> 'gravado')::boolean, true, 'grava');
 select is((select count(*)::int from public.rececoes), 2, 'uma receção por armazém');
-select is((select string_agg(distinct r.origem::text || ' / ' || r.fornecedor || ' / ' || (d.data = current_date)::text, ',')
+select is((select string_agg(distinct r.origem::text || ' / ' || r.fornecedor || ' / ' || (d.data = public.hoje())::text, ',')
              from public.rececoes r join public.documentos d on d.id = r.documento_id),
   'compra / Stock inicial / true', 'compra, fornecedor «Stock inicial», data de hoje');
 select is((select a.nome from public.rececoes r join public.armazens a on a.id = r.armazem_id
@@ -87,6 +88,50 @@ select is((select x ->> 'mensagem' from jsonb_array_elements((:'r'::jsonb) -> 'e
   'Falta o armazém.', 'armazém em branco');
 select is((select count(*)::int from jsonb_array_elements((:'r'::jsonb) -> 'erros') x where (x ->> 'folha') = 'Stock' and (x ->> 'linha')::int = 10),
   0, 'a linha certa não tem erro');
+
+-- Outra instituição: os seus armazéns e produtos não se veem.
+reset role;
+select pg_temp.entrar_como(:'bruno');
+select public.criar_instituicao('Outro lar') is not null;
+insert into public.armazens (nome) values ('Despensa do outro');
+select public.guardar_produto(null, 'Grão do outro', 'Mercearia', 'kg', null, '{}', '[]') is not null;
+reset role;
+select pg_temp.entrar_como(:'ana');
+select public.importar_catalogo('{"stock": [{"linha": 2, "armazem": "Despensa do outro", "produto": "Arroz", "quantidade": 1}, {"linha": 3, "armazem": "Despensa", "produto": "Grão do outro", "quantidade": 1}]}'::jsonb, false) as r \gset
+select is((:'r'::jsonb) -> 'erros',
+  '[{"folha": "Stock", "linha": 2, "mensagem": "O armazém «Despensa do outro» não existe (nem no ficheiro nem na instituição)."}, {"folha": "Stock", "linha": 3, "mensagem": "O produto «Grão do outro» não existe (nem no ficheiro nem na instituição)."}]',
+  'armazéns e produtos de outra instituição não existem');
+
+-- Embalagem desativada, armazém desativado, armazém com erros no ficheiro, lote comprido.
+select public.guardar_produto((select id from public.produtos where nome = 'Arroz'), 'Arroz', 'Mercearia', 'kg', null, '{}', '[]') is not null;
+reset role;
+insert into public.armazens (instituicao_id, nome, ativo) values (:'lar', 'Arrecadação', false);
+select pg_temp.entrar_como(:'ana');
+select public.importar_catalogo(jsonb_build_object(
+  'armazens', jsonb_build_array(jsonb_build_object('linha', 2, 'nome', repeat('x', 101))),
+  'stock', jsonb_build_array(
+    jsonb_build_object('linha', 2, 'armazem', 'Despensa', 'produto', 'Arroz', 'quantidade', 1, 'embalagem', 'pacote 5 KG'),
+    jsonb_build_object('linha', 3, 'armazem', 'Arrecadação', 'produto', 'Arroz', 'quantidade', 1),
+    jsonb_build_object('linha', 4, 'armazem', repeat('x', 101), 'produto', 'Arroz', 'quantidade', 1),
+    jsonb_build_object('linha', 5, 'armazem', 'Despensa', 'produto', 'Arroz', 'quantidade', 1, 'lote', repeat('L', 61)))), false) as r \gset
+select is((select x ->> 'mensagem' from jsonb_array_elements((:'r'::jsonb) -> 'erros') x where (x ->> 'folha') = 'Stock' and (x ->> 'linha')::int = 2),
+  'A embalagem «Pacote 5 kg» do produto «Arroz» está desativada.', 'embalagem desativada');
+select is((select x ->> 'mensagem' from jsonb_array_elements((:'r'::jsonb) -> 'erros') x where (x ->> 'folha') = 'Stock' and (x ->> 'linha')::int = 3),
+  'O armazém «Arrecadação» está desativado.', 'armazém desativado');
+select is((select x ->> 'mensagem' from jsonb_array_elements((:'r'::jsonb) -> 'erros') x where (x ->> 'folha') = 'Stock' and (x ->> 'linha')::int = 4),
+  format('O armazém «%s» tem erros na folha Armazéns.', repeat('x', 101)), 'armazém com erros no ficheiro');
+select is((select x ->> 'mensagem' from jsonb_array_elements((:'r'::jsonb) -> 'erros') x where (x ->> 'folha') = 'Stock' and (x ->> 'linha')::int = 5),
+  'O lote tem mais de 60 caracteres.', 'lote comprido');
+
+-- A data é a de hoje em Portugal, mesmo com o relógio da sessão noutro fuso.
+select case when extract(hour from now() at time zone 'Europe/Lisbon') >= 12 then 'Pacific/Kiritimati' else 'Etc/GMT+12' end as fuso \gset
+set local timezone to :'fuso';
+select is(current_date <> public.hoje(), true, '(o fuso da sessão está noutro dia)');
+select public.importar_catalogo('{"stock": [{"linha": 2, "armazem": "Cozinha", "produto": "Leite", "quantidade": 1}]}'::jsonb, true) as r \gset
+select is((select d.data from public.rececoes r join public.documentos d on d.id = r.documento_id
+            join public.armazens a on a.id = r.armazem_id where a.nome = 'Cozinha'),
+  public.hoje(), 'a receção fica com a data de hoje em Portugal');
+reset timezone;
 
 -- As linhas de stock contam para o limite de 3000.
 select throws_ok(format($$ select public.importar_catalogo(%L::jsonb, false) $$,
