@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
     );
     const { data: catalogo, error } = await supabase.rpc("catalogo_para_fatura");
     if (error) {
-      if (error.code === "42501") throw new ErroFatura(403, "sem_permissao", "Só a administração pode ler faturas.");
+      if (error.code === "42501") throw new ErroFatura(403, "sem_permissao", "Não tem permissão para receber mercadoria.");
       if (error.code === "PGRST301" || error.code === "28000") {
         throw new ErroFatura(401, "sem_sessao", "A sessão expirou. Entre outra vez.");
       }

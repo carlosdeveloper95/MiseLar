@@ -205,15 +205,15 @@ select is((select count(*)::int from public.vista_pratos), 2, 'a cozinha vê os 
 select is((select count(*)::int from public.vista_menus), 1, 'a cozinha vê os menus');
 select throws_ok(
   format($$ select public.guardar_prato(null, 'Z', 'prato', %L::jsonb) $$, format('[{"produto_id": "%s", "quantidade": 1}]', :'arroz')),
-  '42501', 'Só a administração pode fazer esta operação.', 'a cozinha não cria pratos'
+  '42501', 'Não tem permissão para alterar pratos e menus.', 'a cozinha sem o extra não cria pratos'
 );
 select throws_ok(
   format($$ select public.guardar_menu(%L, 'Z', %L::jsonb) $$, :'menu', format('["%s"]', :'arroz_frango')),
-  '42501', 'Só a administração pode fazer esta operação.', 'a cozinha não altera menus'
+  '42501', 'Não tem permissão para alterar pratos e menus.', 'a cozinha sem o extra não altera menus'
 );
 select throws_ok(
   format($$ select public.definir_prato_ativo(%L, false) $$, :'arroz_frango'),
-  '42501', 'Só a administração pode fazer esta operação.', 'a cozinha não desativa pratos'
+  '42501', 'Não tem permissão para alterar pratos e menus.', 'a cozinha sem o extra não desativa pratos'
 );
 select throws_ok(
   format($$ update public.prato_ingredientes set quantidade = 5 where prato_id = %L $$, :'arroz_frango'),

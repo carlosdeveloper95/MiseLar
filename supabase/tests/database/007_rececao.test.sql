@@ -162,7 +162,7 @@ select public.aceitar_convites();
 select ok((select count(*) from public.stock_lotes) > 0, 'cozinha consulta o stock');
 select throws_ok(format($$ select public.registar_rececao(%L, current_date, 'compra', null,
     '[{"produto_id": "%s", "quantidade": 1}]') $$, :'geral', :'arroz'),
-  '42501', 'Só a administração pode fazer esta operação.', 'cozinha não regista receções');
+  '42501', 'Não tem permissão para receber mercadoria.', 'cozinha sem o extra não regista receções');
 reset role;
 
 -- Isolamento.
